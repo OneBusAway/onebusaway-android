@@ -9,3 +9,4 @@
 • Track your bus with live notifications
 • Significant improvements to the trip planner
 • Several small bug fixes
+• Prefer old layout? Help/Settings → Choose Your Layout

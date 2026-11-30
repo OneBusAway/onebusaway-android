@@ -114,7 +114,8 @@ Two things that bite:
   for anything older ask Play rather than git.
 - **Release notes live in two places and must agree**: `main_help_whatsnew` in
   `src/main/res/values/strings.xml` (the in-app what's-new dialog, translated) and
-  `src/oba/play/release-notes/en-US/default.txt` (the Play listing, 500-char cap). The Play tree is
+  `src/oba/play/release-notes/en-US/default.txt` (the Play listing, 500-char cap). Removals and relocations
+  must be noted in what's-new, not just additions. The Play tree is
   under `src/oba/` so the sample and third-party brands don't inherit OneBusAway's listing, and
   `en-US` is the only locale because it is the only one the live store listing declares — Play
   rejects release notes for any other, failing the publish. See the README there.

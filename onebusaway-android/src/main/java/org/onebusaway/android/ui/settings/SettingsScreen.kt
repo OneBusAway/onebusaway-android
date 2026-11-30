@@ -76,6 +76,7 @@ fun SettingsRoute(
     onRecreate: () -> Unit,
     onOpenDonate: () -> Unit,
     onOpenPoweredByOba: () -> Unit,
+    onChooseLayout: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val activity = LocalContext.current.findActivity()
@@ -171,7 +172,8 @@ fun SettingsRoute(
         onAboutClick = {
             viewModel.onAboutClicked()
             onNavigateToAbout()
-        }
+        },
+        onChooseLayout = onChooseLayout
     )
 
     SettingsScreen(state = state, onBack = onBack, actions = actions)
@@ -204,7 +206,8 @@ class SettingsActions(
     val onAdvancedClick: () -> Unit,
     val onDonateClick: () -> Unit,
     val onPoweredByObaClick: () -> Unit,
-    val onAboutClick: () -> Unit
+    val onAboutClick: () -> Unit,
+    val onChooseLayout: () -> Unit = {}
 )
 
 @Composable
@@ -266,6 +269,11 @@ fun SettingsScreen(
             }
 
             PreferenceCategory(stringResource(R.string.preferences_category_display)) {
+                ClickPreferenceItem(
+                    title = stringResource(R.string.preferences_choose_your_layout_title),
+                    summary = stringResource(R.string.preferences_choose_your_layout_summary),
+                    onClick = actions.onChooseLayout
+                )
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     val title = stringResource(R.string.arrival_display_default)
                     Text(title, style = MaterialTheme.typography.bodyLarge)

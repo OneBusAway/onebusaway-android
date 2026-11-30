@@ -42,6 +42,15 @@ See the [Testing with custom OneBusAway and OpenTripPlanner servers](CUSTOM_SERV
 
 Unfortunately you’ll likely need to delete and re-create your alerts. Transit agencies change their schedules around 3-4 times a year and re-generate this data for apps like OneBusAway and Google Maps. Sometimes the trip_ids associated with particular bus arrivals will change.  When the IDs change, this breaks alarms because we rely on the trip_id to know when to fire the alarm based on the real-time data.  We have no way to match the old and new IDs, so the alarm just stops working.  This isn’t an easy problems to solve, but we do have an issue open here to potentially tackle in the future - https://github.com/OneBusAway/onebusaway-android/issues/333.
 
+### Can I switch back to the old UI layout?
+
+The pre-v26 interface as a whole is not coming back, but OneBusAway offers layout choices to restore key aspects of the classic experience:
+
+1. **List-first navigation**: If you prefer selecting stops and routes from lists rather than having them open directly on the map, choose **List navigation**.
+2. **Arrival ordering**: If you prefer arrivals listed chronologically by arrival time rather than grouped by route, set your arrival display to **By Time**.
+
+You can adjust these settings at any time in **Settings** (under **Display → Choose Your Layout**, or directly using the **Open stop/route info in** and **Arrival display default** controls) or via **Help → Choose Your Layout**.
+
 ### I'd like to contribute to the app - how can I help?
 
 There are a number of open issues that are tagged as [“Your first PR”](https://github.com/OneBusAway/onebusaway-android/issues?q=is%3Aissue+is%3Aopen+label%3A%22your+first+PR%22) that should be a great place for you to start.

@@ -100,7 +100,7 @@
     <string name="map_option_search">Buscar</string>
     <string name="main_help_title">Ayuda</string>
     <string name="main_help_whatsnew_title">Novedades en esta versión</string>
-    <string name="main_help_whatsnew">&#8226;\u0020Un aspecto nuevo y atrevido para una nueva era\n&#8226;\u0020Las llegadas ahora se agrupan por ruta\n&#8226;\u0020Micromovilidad añadida a la capa de bicicletas\n&#8226;\u0020Toca una parada para ver sus rutas\n&#8226;\u0020Amplía el mapa para ver las rutas cercanas\n&#8226;\u0020Posiciones de los vehículos extrapoladas y animadas\n&#8226;\u0020Sigue tu autobús con notificaciones en vivo\n&#8226;\u0020Mejoras importantes en el planificador de viajes\n&#8226;\u0020Varias correcciones de errores menores\n\nVer https://bit.ly/oba-android-releases</string>
+    <string name="main_help_whatsnew">&#8226;\u0020Un aspecto nuevo y atrevido para una nueva era\n&#8226;\u0020Las llegadas ahora se agrupan por ruta\n&#8226;\u0020Micromovilidad añadida a la capa de bicicletas\n&#8226;\u0020Toca una parada para ver sus rutas\n&#8226;\u0020Amplía el mapa para ver las rutas cercanas\n&#8226;\u0020Posiciones de los vehículos extrapoladas y animadas\n&#8226;\u0020Sigue tu autobús con notificaciones en vivo\n&#8226;\u0020Mejoras importantes en el planificador de viajes\n&#8226;\u0020Varias correcciones de errores menores\n\nQué ha cambiado de lugar o se ha modificado:\n&#8226;\u0020Estado del viaje: mantén pulsada una hora de llegada\n&#8226;\u0020Paradas favoritas: se abren en un panel sin mapa (toca el icono de mapa para ver en el mapa)\n&#8226;\u0020Marcadores de autobús en el mapa: marcadores simplificados sin flechas de dirección ni colores de retraso; tocar un autobús ya no abre una burbuja de información\n&#8226;\u0020Vista satélite: eliminada en el rediseño\n&#8226;\u0020¿Prefieres el diseño anterior? Ayuda o Ajustes \u2192 Elegir el diseño\n\nVer https://bit.ly/oba-android-releases</string>
     <string name="main_help_close">Cerrar</string>
     <string name="main_help_legend_title">Leyenda</string>
     <string name="main_help_legend_ontime">Verde significa “A tiempo”</string>
@@ -564,6 +564,8 @@
     <string name="preferences_preferred_units_option_metric">Métrico (km, m)</string>
     <string name="preferences_preferred_units_option_imperial">Imperial (mi, ft)</string>
 
+    <string name="preferences_choose_your_layout_title">Elegir el diseño</string>
+    <string name="preferences_choose_your_layout_summary">Obtén una vista previa y elige los estilos de navegación y llegada</string>
     <string name="preferences_show_negative_arrivals_title">Mostrar salida de buses</string>
     <string name="preferences_show_negative_arrivals_summary">Mostrar los buses que salieron con
         tiempos de llegadas negativos

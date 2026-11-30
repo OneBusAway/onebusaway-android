@@ -61,6 +61,8 @@ rationale — which is precisely how it came to be misread. Hence writing it dow
      store listing declares; adding others would fail the publish. See the [README][playreadme].
    - `main_help_whatsnew` in `onebusaway-android/src/main/res/values/strings.xml` (and the
      `values-*` translations) — the in-app what's-new dialog. Same release, same audience.
+
+   **Removals and relocations must be noted**: any PR that removes or relocates something a rider could have been using must add its line to the what's-new text (explaining where it went or why it changed), not just new additions. If an alternative or layout preference exists, point to it (e.g. Choose Your Layout).
 4. **Run the workflow.** Actions → Release to Google Play → Run workflow, on the commit you picked.
    - `track`: leave it at `alpha`. That is closed testing, and the only track with an audience
      already attached.

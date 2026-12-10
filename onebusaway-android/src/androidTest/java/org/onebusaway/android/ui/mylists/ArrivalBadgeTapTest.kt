@@ -85,7 +85,7 @@ class ArrivalBadgeTapTest {
                         text = BADGE_TEXT,
                         colorRes = R.color.stop_info_ontime_fill,
                         trackable = TrackedRoute(
-                            key = TrackedRouteKey("1_100", "1_40", "Downtown Seattle"),
+                            key = TrackedRouteKey("1_100", "1_40", "Downtown Seattle", "https://oba.example.com/"),
                             routeName = "40",
                             stopName = "Pine St & 3rd Ave",
                             stopLat = 47.61,

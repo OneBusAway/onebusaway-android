@@ -27,6 +27,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import org.onebusaway.android.app.di.AppScope
+import org.onebusaway.android.demo.DemoModeState
+import org.onebusaway.android.region.RegionRepository
 import org.onebusaway.android.time.WallTime
 
 /**
@@ -46,7 +53,10 @@ import org.onebusaway.android.time.WallTime
 @Singleton
 class TripTrackingController @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val store: TrackedRouteStore
+    private val store: TrackedRouteStore,
+    private val regionRepository: RegionRepository,
+    private val demoMode: DemoModeState,
+    @param:AppScope private val appScope: CoroutineScope
 ) {
 
     /** Why a Track tap did not take. */
@@ -100,6 +110,16 @@ class TripTrackingController @Inject constructor(
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = resume()
         })
+        appScope.launch {
+            combine(regionRepository.region, demoMode.active) { _, _ -> store.currentDeploymentKey }
+                .distinctUntilChanged()
+                .collect { deploymentKey ->
+                    store.refreshDeployment()
+                    if (deploymentKey.isNotBlank()) {
+                        resume()
+                    }
+                }
+        }
     }
 
     /**
@@ -110,8 +130,12 @@ class TripTrackingController @Inject constructor(
      * If notifications have been switched off since, the sessions are dropped rather than left
      * standing: they cannot be honoured, and leaving them would keep the arrivals row claiming a
      * countdown that can never appear — the exact mismatch this method exists to close.
+     *
+     * Also re-projects tracked routes against the current deployment so region switches and
+     * demo-mode transitions never poll the wrong server (#2488).
      */
     fun resume() {
+        store.refreshDeployment()
         if (store.routes.value.isEmpty()) return
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             Log.i(TAG, "Notifications are off; dropping ${store.routes.value.size} tracked row(s)")

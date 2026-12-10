@@ -44,7 +44,16 @@ import org.onebusaway.android.ui.compose.components.AlertSeverity
  * saves threading the same throwaway store through every construction. Named for the type it
  * returns, so it shadows the constructor and the call sites read unchanged.
  */
-private fun ArrivalsViewModel(stopId: String, repository: ArrivalsRepository, rateLimit: ObaRateLimit = ObaRateLimit { null }) = ArrivalsViewModel(stopId, repository, TrackedRouteStore(FakePreferencesRepository()), rateLimit)
+private fun ArrivalsViewModel(
+    stopId: String,
+    repository: ArrivalsRepository,
+    rateLimit: ObaRateLimit = ObaRateLimit { null }
+) = ArrivalsViewModel(
+    stopId,
+    repository,
+    TrackedRouteStore(FakePreferencesRepository()) { "https://oba.example.com/" },
+    rateLimit
+)
 
 /** The arguments of a single [ArrivalsRepository.favoriteRoute] call, for assertions. */
 private data class FavoriteRouteCall(

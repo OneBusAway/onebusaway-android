@@ -28,9 +28,10 @@ class TrackedRouteTest {
         stopId: String = "1_100",
         routeId: String = "1_40",
         headsign: String = "Downtown Seattle",
-        routeName: String = "40"
+        routeName: String = "40",
+        deploymentKey: String = DEPLOYMENT_KEY
     ) = TrackedRoute(
-        key = TrackedRouteKey(stopId, routeId, headsign),
+        key = TrackedRouteKey(stopId, routeId, headsign, deploymentKey),
         routeName = routeName,
         stopName = "Pine St & 3rd Ave",
         stopLat = 47.61,
@@ -64,6 +65,16 @@ class TrackedRouteTest {
         assertEquals(
             2,
             listOf(route(stopId = "1_100")).withTracked(route(stopId = "1_200")).size
+        )
+    }
+
+    @Test
+    fun `the same route in another deployment is a separate row`() {
+        assertEquals(
+            2,
+            listOf(route(deploymentKey = "https://seattle.oba.example.com/"))
+                .withTracked(route(deploymentKey = "https://tampa.oba.example.com/"))
+                .size
         )
     }
 
@@ -110,6 +121,7 @@ class TrackedRouteTest {
     fun `each row has its own notification identity`() {
         assertNotEquals(route(stopId = "1_100").id, route(stopId = "1_200").id)
         assertNotEquals(route(headsign = "Downtown Seattle").id, route(headsign = "Ballard").id)
+        assertNotEquals(route(deploymentKey = "https://seattle.oba.example.com/").id, route(deploymentKey = "https://tampa.oba.example.com/").id)
     }
 
     @Test
@@ -121,6 +133,11 @@ class TrackedRouteTest {
     @Test
     fun `a row with no route cannot be tracked`() {
         assertThrows(IllegalArgumentException::class.java) { route(routeId = "") }
+    }
+
+    @Test
+    fun `a row with no deployment cannot be tracked`() {
+        assertThrows(IllegalArgumentException::class.java) { route(deploymentKey = "") }
     }
 
     @Test
@@ -140,6 +157,18 @@ class TrackedRouteTest {
         // The model's own require() is part of what "readable" means: a stored row that could never
         // be re-resolved is a corrupt payload, not a tracked route.
         assertNull(TrackedRoutesJson.decode(ROW_WITH_NO_STOP))
+    }
+
+    @Test
+    fun `a payload naming a row with no deployment is unreadable`() {
+        val noDeployment = """[{"key":{"stopId":"1_100","routeId":"1_40","headsign":"X","deploymentKey":""},"routeName":"40","stopName":"Pine","stopLat":47.61,"stopLon":-122.33}]"""
+        assertNull(TrackedRoutesJson.decode(noDeployment))
+    }
+
+    @Test
+    fun `a legacy payload without deploymentKey is unreadable`() {
+        val legacy = """[{"key":{"stopId":"1_100","routeId":"1_40","headsign":"X"},"routeName":"40","stopName":"Pine","stopLat":47.61,"stopLon":-122.33}]"""
+        assertNull(TrackedRoutesJson.decode(legacy))
     }
 
     @Test
@@ -169,8 +198,9 @@ class TrackedRouteTest {
     }
 
     private companion object {
+        const val DEPLOYMENT_KEY = "https://oba.example.com/"
         const val ROW_WITH_NO_STOP =
-            """[{"key":{"stopId":"","routeId":"1_40","headsign":"X"},"routeName":"40",""" +
+            """[{"key":{"stopId":"","routeId":"1_40","headsign":"X","deploymentKey":"https://oba.example.com/"},"routeName":"40",""" +
                 """"stopName":"Pine","stopLat":47.61,"stopLon":-122.33}]"""
     }
 }

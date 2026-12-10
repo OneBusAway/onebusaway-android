@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import org.onebusaway.android.R
 import org.onebusaway.android.app.di.DatabaseEntryPoint
 import org.onebusaway.android.app.di.FirebaseMessagingEntryPoint
+import org.onebusaway.android.app.di.TripTrackingEntryPoint
 import org.onebusaway.android.map.ShowRouteRequest
 import org.onebusaway.android.tracking.TrackedRoute
 import org.onebusaway.android.tracking.TrackedRouteKey
@@ -155,10 +156,12 @@ fun createArrivalActionHandler(
     /** Starts or stops the live countdown notification for this whole route row (#2166). */
     override fun onToggleTracking(arrival: ArrivalInfo) {
         val content = currentContent()
+        val deploymentKey = TripTrackingEntryPoint.store(activity).currentDeploymentKey
         val route = arrival.toTrackedRoute(
             stopName = content?.header?.name.orEmpty(),
             stopLat = content?.stopLat ?: 0.0,
-            stopLon = content?.stopLon ?: 0.0
+            stopLon = content?.stopLon ?: 0.0,
+            deploymentKey = deploymentKey
         )
         if (route == null) {
             // A partial/omitted API response leaves tripId or stopId blank, and neither can be
@@ -250,24 +253,30 @@ fun createArrivalActionHandler(
 /**
  * The route row this arrival belongs to (#2166), or null when the response named no stop or route to
  * key on — the tracking service re-resolves the row against every later response by exactly that
- * triple, so a row with a blank part could never be found again.
+ * quadruple, so a row with a blank part could never be found again.
  *
  * Defined on the arrival rather than on [RouteRowGroup] because both surfaces that offer tracking
  * reach it through one: the drawer's row menu via its representative, and a My Lists arrival badge,
  * which *is* a single arrival but identifies the same row.
  */
-internal fun ArrivalInfo.trackedRouteKey(): TrackedRouteKey? = if (stopId.isBlank() || routeId.isBlank()) {
+internal fun ArrivalInfo.trackedRouteKey(deploymentKey: String): TrackedRouteKey? = if (stopId.isBlank() || routeId.isBlank() || deploymentKey.isBlank()) {
     null
 } else {
-    TrackedRouteKey(stopId = stopId, routeId = routeId, headsign = headsign.orEmpty())
+    TrackedRouteKey(
+        stopId = stopId,
+        routeId = routeId,
+        headsign = headsign.orEmpty(),
+        deploymentKey = deploymentKey
+    )
 }
 
 /** This arrival's route row as a trackable session, or null when it cannot be tracked. */
 internal fun ArrivalInfo.toTrackedRoute(
     stopName: String,
     stopLat: Double,
-    stopLon: Double
-): TrackedRoute? = trackedRouteKey()?.let { key ->
+    stopLon: Double,
+    deploymentKey: String
+): TrackedRoute? = trackedRouteKey(deploymentKey)?.let { key ->
     TrackedRoute(
         key = key,
         routeName = lineName,

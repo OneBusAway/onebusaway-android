@@ -174,6 +174,11 @@ class TripTrackingService : Service() {
             stopTracking()
             return null
         }
+        val currentDeployment = store.currentDeploymentKey
+        if (currentDeployment.isBlank() || routes.any { it.key.deploymentKey != currentDeployment }) {
+            store.refreshDeployment()
+            return null
+        }
         forgetUntracked(routes)
         val stopIds = routes.map { it.key.stopId }.distinct()
         fetchStaleStops(stopIds)
@@ -280,7 +285,7 @@ class TripTrackingService : Service() {
 
     /**
      * Every row in a response, with its arrivals already lifted to [TrackedMatch] — grouped by the
-     * same (stop, route, headsign) key a tracked row is, so resolving one is a map lookup.
+     * same (stop, route, headsign, deployment) key a tracked row is, so resolving one is a map lookup.
      *
      * Done once here rather than per row per tick because none of a match's fields move with the
      * clock: the display instant, whether it is predicted, its cancellation, and its deviation are
@@ -295,9 +300,10 @@ class TripTrackingService : Service() {
      */
     private fun matchesByRow(
         arrivals: List<ArrivalData>,
-        now: ServerTime
+        now: ServerTime,
+        deploymentKey: String
     ): Map<TrackedRouteKey, List<TrackedMatch>> = arrivals
-        .groupBy { TrackedRouteKey(it.stopId, it.routeId, it.headsign.orEmpty()) }
+        .groupBy { TrackedRouteKey(it.stopId, it.routeId, it.headsign.orEmpty(), deploymentKey) }
         .mapValues { (_, rowArrivals) -> rowArrivals.map { toMatch(it, now) } }
 
     private fun toMatch(arrival: ArrivalData, now: ServerTime): TrackedMatch {
@@ -333,12 +339,13 @@ class TripTrackingService : Service() {
         // which pinned one trip that might sit far out and had to be kept provably inside the window.
         // The adaptation and the per-row lift both happen here, off the main thread, so the tick that
         // consumes them does no work beyond a map lookup.
+        val deploymentKey = store.currentDeploymentKey
         val result = try {
             withContext(Dispatchers.IO) {
                 stopArrivals.arrivals(stopId, DefaultArrivalsRepository.MINUTES_AFTER_DEFAULT)
                     .map { response ->
                         val serverTime = ServerTime(response.currentTime)
-                        serverTime to matchesByRow(response.arrivals, serverTime)
+                        serverTime to matchesByRow(response.arrivals, serverTime, deploymentKey)
                     }
             }
         } catch (e: CancellationException) {

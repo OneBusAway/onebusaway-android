@@ -12,15 +12,20 @@
     "stylers": [{ "visibility": "off" }]
   },
   {
-    "_comment": "Freeways and their ramps, demoted to look like ordinary streets. road.highway is the parent of road.highway.controlled_access, so this covers the mainlines and the on/off ramps together - the ramps are what stayed at full strength when only controlled_access was styled. Relative stylers rather than a fixed colour, so this stays a demotion of whatever the basemap's own road palette is instead of a guess at it: saturation strips the orange, lightness pushes it back toward the street fill, weight takes off the extra width. Nobody plans a bus trip by freeway, so the widest, highest-contrast lines on the map were carrying the least information on it.",
+    "_comment": "Freeways and their ramps toned to the street colour. Relative stylers rather than a fixed colour, so this follows the basemap's own road palette: saturation strips the orange, lightness takes it to the street fill.",
     "featureType": "road.highway",
     "elementType": "geometry",
-    "stylers": [{ "saturation": -100 }, { "lightness": 45 }, { "weight": 1 }]
+    "stylers": [{ "saturation": -100 }, { "lightness": 45 }]
   },
   {
-    "_comment": "The shields and route numbers are the heaviest thing left once the lines are quiet, and they are pure driving chrome.",
+    "_comment": "Freeway route badges. At some zooms the basemap draws Interstate numerals in its dark label colour, unreadable on the blue shield; black reads on both that and the white state-route oval.",
     "featureType": "road.highway",
     "elementType": "labels",
-    "stylers": [{ "visibility": "off" }]
+    "stylers": [{ "visibility": "simplified" }]
+  },
+  {
+    "featureType": "road.highway",
+    "elementType": "labels.text.fill",
+    "stylers": [{ "color": "#000000" }]
   }
 ]

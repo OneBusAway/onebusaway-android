@@ -133,7 +133,9 @@ data class ArrivalsData(
     /** Every route the stop serves — its own route list plus any route arriving now — which "show only
      *  this route" hides all the others of (#2366). Wider than [routeGroups], which holds only the routes
      *  with a trip inside the window. */
-    val stopRouteIds: Set<String>
+    val stopRouteIds: Set<String>,
+    /** The OBA deployment that supplied this snapshot, preserved across stale fallback (#2488). */
+    val deploymentKey: String = ""
 )
 
 /** Loads real-time arrivals for a stop and persists the stop / route favorites. */
@@ -403,7 +405,8 @@ class DefaultArrivalsRepository @Inject constructor(
             stopCode = stop?.stopCode,
             stopLat = stop?.latitude ?: 0.0,
             stopLon = stop?.longitude ?: 0.0,
-            stopRouteIds = stop?.routeIds.orEmpty().toSet() + arrivals.map { it.routeId }
+            stopRouteIds = stop?.routeIds.orEmpty().toSet() + arrivals.map { it.routeId },
+            deploymentKey = snapshot.deploymentKey
         )
     }
 

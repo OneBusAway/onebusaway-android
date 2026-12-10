@@ -19,20 +19,24 @@ import kotlinx.serialization.Serializable
 import org.onebusaway.android.time.WallTime
 
 /**
- * What the rider tracks: a **route row at a stop** — the (stop, route, headsign) triple the arrivals
- * drawer already draws as one row with its strip of upcoming ETAs.
+ * What the rider tracks: a **route row at a stop** — the (stop, route, headsign, deployment) quadruple
+ * the arrivals drawer already draws as one row with its strip of upcoming ETAs.
  *
  * This is the row's own identity, not a handle we minted for it, which is what makes tracking the
  * same row from the arrivals drawer and from a starred stop land on one session (the lesson of
  * onebusaway-ios #1215). Note what is *not* in it: route colour, which is null until arrivals load,
  * so including it would let a fast second tap mint a distinct key and slip past the dedupe. Every
  * field here is known the moment the rider long-presses the row.
+ *
+ * The [deploymentKey] scopes the row to a specific OBA deployment (region or demo mode), so a region
+ * switch does not leave stale rows polling the wrong server (#2488).
  */
 @Serializable
 data class TrackedRouteKey(
     val stopId: String,
     val routeId: String,
-    val headsign: String
+    val headsign: String,
+    val deploymentKey: String
 )
 
 /**
@@ -69,17 +73,18 @@ data class TrackedRoute(
     init {
         require(key.stopId.isNotBlank()) { "A tracked route must name a stop" }
         require(key.routeId.isNotBlank()) { "A tracked route must name a route" }
+        require(key.deploymentKey.isNotBlank()) { "A tracked route must name a deployment" }
     }
 
     /** [startedAtMs] in its own domain; minted here rather than at each comparison. */
     val startedAt: WallTime get() = WallTime(startedAtMs)
 
     /**
-     * A stable scalar identity for the row, for the places that cannot carry the triple — notably
+     * A stable scalar identity for the row, for the places that cannot carry the quadruple — notably
      * the notification id, which has to survive re-renders, service restarts, and reordering. The
      * separator cannot occur in an OBA id, so the parts can never run together.
      */
-    val id: String get() = "${key.stopId}|${key.routeId}|${key.headsign}"
+    val id: String get() = "${key.stopId}|${key.routeId}|${key.headsign}|${key.deploymentKey}"
 }
 
 /**

@@ -44,7 +44,9 @@ class StopArrivals internal constructor(
     /** The server `currentTime` of this response (epoch millis). */
     val currentTime: Long,
     /** The effective minutes-after window this response was fetched with. */
-    val minutesAfter: Int
+    val minutesAfter: Int,
+    /** The OBA deployment that answered this request (see [ObaApiProvider.deploymentKey]). */
+    val deploymentKey: String = ""
 ) {
     private val refs get() = data.references
     private val entry get() = data.entry
@@ -127,9 +129,9 @@ class DefaultStopArrivalsDataSource @Inject constructor(
     private val api: ObaApiProvider
 ) : StopArrivalsDataSource {
 
-    override suspend fun arrivals(stopId: String, minutesAfter: Int): Result<StopArrivals> = api.call {
-        val envelope = it.arrivalsAndDeparturesForStop(stopId, minutesAfter)
-        StopArrivals(envelope.requireData(), serverNowOrDeviceClock(envelope.currentTime), minutesAfter)
+    override suspend fun arrivals(stopId: String, minutesAfter: Int): Result<StopArrivals> = api.callFromDeployment { service, deployment ->
+        val envelope = service.arrivalsAndDeparturesForStop(stopId, minutesAfter)
+        StopArrivals(envelope.requireData(), serverNowOrDeviceClock(envelope.currentTime), minutesAfter, deployment)
     }.onFailure { Log.e(TAG, "arrivals($stopId) failed", it) }
 
     private companion object {

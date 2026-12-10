@@ -395,7 +395,7 @@ private suspend fun fetchStopBadges(
     // rows don't render the favorite star.
     convertArrivals(context, snapshot.arrivals, ServerTime(snapshot.currentTime), false)
         .take(MAX_ARRIVALS_PER_STOP)
-        .map { it.toBadge(context, stop) }
+        .map { it.toBadge(context, stop, snapshot.deploymentKey) }
 }.getOrDefault(emptyList())
 
 /** Re-flags each badge against the live set of tracked route rows (#2166). */
@@ -420,7 +420,7 @@ private fun List<ArrivalBadge>.flagTracked(tracked: Set<TrackedRouteKey>): List<
 @VisibleForTesting
 internal fun badgeEtaIsNow(eta: Long): Boolean = eta == 0L
 
-private fun ArrivalInfo.toBadge(context: Context, stop: StopListItem): ArrivalBadge {
+private fun ArrivalInfo.toBadge(context: Context, stop: StopListItem, deploymentKey: String): ArrivalBadge {
     val etaText = if (badgeEtaIsNow(eta)) {
         context.getString(R.string.starred_stop_arrival_now)
     } else {
@@ -437,6 +437,6 @@ private fun ArrivalInfo.toBadge(context: Context, stop: StopListItem): ArrivalBa
         // badge color, which silently fell through to "scheduled" for any id it didn't recognize.
         colorRes = fillColor,
         // Null when the response named no stop/route to key on — no track action on the badge then.
-        trackable = toTrackedRoute(stop.name, stop.lat, stop.lon)
+        trackable = toTrackedRoute(stop.name, stop.lat, stop.lon, deploymentKey)
     )
 }

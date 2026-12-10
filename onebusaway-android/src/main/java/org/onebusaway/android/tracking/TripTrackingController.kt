@@ -27,6 +27,15 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import org.onebusaway.android.R
+import org.onebusaway.android.app.di.AppScope
+import org.onebusaway.android.demo.DemoModeState
+import org.onebusaway.android.preferences.PreferencesRepository
+import org.onebusaway.android.region.RegionRepository
 import org.onebusaway.android.time.WallTime
 
 /**
@@ -46,7 +55,11 @@ import org.onebusaway.android.time.WallTime
 @Singleton
 class TripTrackingController @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val store: TrackedRouteStore
+    private val store: TrackedRouteStore,
+    private val regionRepository: RegionRepository,
+    private val demoMode: DemoModeState,
+    private val preferences: PreferencesRepository,
+    @param:AppScope private val appScope: CoroutineScope
 ) {
 
     /** Why a Track tap did not take. */
@@ -55,7 +68,10 @@ class TripTrackingController @Inject constructor(
         NOTIFICATIONS_DISABLED,
 
         /** The platform refused the foreground start. Rare, and not the rider's doing. */
-        SERVICE_REFUSED
+        SERVICE_REFUSED,
+
+        /** The tapped row came from a deployment that is no longer active. */
+        INACTIVE_DEPLOYMENT
     }
 
     /** True when [key]'s route row is currently tracked. */
@@ -66,10 +82,14 @@ class TripTrackingController @Inject constructor(
      * Returns null on success, else why it did not take.
      */
     fun track(route: TrackedRoute): Refusal? {
+        if (route.key.deploymentKey != store.currentDeploymentKey) {
+            Log.w(TAG, "Ignoring track for inactive deployment ${route.key.deploymentKey} (active=${store.currentDeploymentKey})")
+            return Refusal.INACTIVE_DEPLOYMENT
+        }
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             return Refusal.NOTIFICATIONS_DISABLED
         }
-        val before = store.routes.value
+        val before = store.snapshot()
         store.track(route, WallTime.now())
         return try {
             ContextCompat.startForegroundService(context, Intent(context, TripTrackingService::class.java))
@@ -100,6 +120,20 @@ class TripTrackingController @Inject constructor(
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = resume()
         })
+        appScope.launch {
+            combine(
+                regionRepository.region,
+                demoMode.active,
+                preferences.observeString(R.string.preference_key_oba_api_url, null)
+            ) { _, _, _ -> store.currentDeploymentKey }
+                .distinctUntilChanged()
+                .collect { deploymentKey ->
+                    store.refreshDeployment()
+                    if (deploymentKey.isNotBlank()) {
+                        resume()
+                    }
+                }
+        }
     }
 
     /**
@@ -110,8 +144,12 @@ class TripTrackingController @Inject constructor(
      * If notifications have been switched off since, the sessions are dropped rather than left
      * standing: they cannot be honoured, and leaving them would keep the arrivals row claiming a
      * countdown that can never appear — the exact mismatch this method exists to close.
+     *
+     * Also re-projects tracked routes against the current deployment so region switches and
+     * demo-mode transitions never poll the wrong server (#2488).
      */
     fun resume() {
+        store.refreshDeployment()
         if (store.routes.value.isEmpty()) return
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             Log.i(TAG, "Notifications are off; dropping ${store.routes.value.size} tracked row(s)")

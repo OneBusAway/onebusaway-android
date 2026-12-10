@@ -100,6 +100,17 @@ interface ObaWebService {
     ): ObaEnvelope<ListWithReferences<StopReference>>
 
     /**
+     * Stops anywhere on the server whose name matches [input], which is the server's own match: on
+     * Puget Sound a word of the name, or the words it starts with. A server without this method
+     * answers HTTP 404, and one with no match answers with a 404 code and no data.
+     */
+    @GET("api/where/search/stop.json")
+    suspend fun searchStops(
+        @Query("input") input: String,
+        @Query("maxCount") maxCount: Int? = null
+    ): ObaEnvelope<ListWithReferences<StopReference>>
+
+    /**
      * stops-for-route — a route's stops grouped by direction, with the stops themselves in the
      * references. [includePolylines] is false by default since callers that only need the stop
      * list don't want the (large) shape geometry.

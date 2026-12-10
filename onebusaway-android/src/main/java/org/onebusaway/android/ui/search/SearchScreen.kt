@@ -55,27 +55,7 @@ fun <T> SearchScreen(
     itemContent: @Composable (T) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            placeholder = { Text(searchHint) },
-            singleLine = true,
-            trailingIcon = if (query.isNotEmpty()) {
-                {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(
-                            imageVector = AppIcons.Clear,
-                            contentDescription = stringResource(R.string.stop_info_clear)
-                        )
-                    }
-                }
-            } else {
-                null
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        SearchField(query, onQueryChange, searchHint)
         Box(Modifier.fillMaxSize()) {
             when (state) {
                 SearchUiState.Idle -> HintText(idleHint)
@@ -98,6 +78,32 @@ fun <T> SearchScreen(
             }
         }
     }
+}
+
+/** The search screens' search box: one line, full width, with a button to clear it once there is text. */
+@Composable
+fun SearchField(query: String, onQueryChange: (String) -> Unit, hint: String) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(hint) },
+        singleLine = true,
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = AppIcons.Clear,
+                        contentDescription = stringResource(R.string.stop_info_clear)
+                    )
+                }
+            }
+        } else {
+            null
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 }
 
 @Composable

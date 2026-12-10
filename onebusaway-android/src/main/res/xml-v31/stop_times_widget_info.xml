@@ -13,17 +13,21 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
+<!-- res/xml/stop_times_widget_info_CxR.xml repeat this file for each other size a widget can be first
+     placed at (see StopTimesWidget.setPlacementSize), differing only in targetCellWidth/Height. A change
+     here belongs in each of them too. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
         android:minWidth="150dp"
         android:minHeight="40dp"
+        android:minResizeWidth="40dp"
+        android:minResizeHeight="40dp"
         android:updatePeriodMillis="0"
         android:initialLayout="@layout/stop_times_widget"
         android:description="@string/widget_description"
         android:resizeMode="horizontal|vertical"
         android:widgetCategory="home_screen"
         android:previewLayout="@layout/stop_times_widget_preview"
-        android:targetCellHeight="1"
-        android:targetCellWidth="2"
-        android:maxResizeHeight="110dp"
+        android:targetCellHeight="2"
+        android:targetCellWidth="4"
         android:configure="org.onebusaway.android.ui.widget.StopTimesWidgetConfigActivity"
         android:widgetFeatures="reconfigurable" />

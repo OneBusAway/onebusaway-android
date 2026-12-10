@@ -16,6 +16,6 @@
 <!-- The same schedule-deviation "on time" fill color as the arrivals board's own ETA pills (#2043) -
      see ScheduleDeviation.Status.ON_TIME.fillColorRes. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="6dp" />
+    <corners android:radius="8dp" />
     <solid android:color="@color/stop_info_ontime_fill" />
 </shape>

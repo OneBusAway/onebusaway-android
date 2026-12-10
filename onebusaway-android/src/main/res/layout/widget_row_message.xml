@@ -13,11 +13,13 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners
-            android:topLeftRadius="26dp"
-            android:topRightRadius="26dp"
-            android:bottomLeftRadius="0dp"
-            android:bottomRightRadius="0dp" />
-    <solid android:color="@color/theme_primary" />
-</shape>
+<!-- Shown in place of rows when there is nothing to list. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+        android:id="@+id/widget_row_message"
+        android:fontFamily="@string/widget_font_family"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textSize="13sp"
+        android:textColor="@color/body_text_2" />

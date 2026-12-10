@@ -991,9 +991,7 @@ fun HomeScreen(
                                                             stopFocus?.stop?.let { stop ->
                                                                 val name = stop.name?.takeIf { it.isNotBlank() } ?: stop.id
                                                                 app.startActivity(
-                                                                    Intent(app, StopTimesWidgetConfigActivity::class.java)
-                                                                        .putExtra(StopTimesWidgetConfigActivity.EXTRA_STOP_ID, stop.id)
-                                                                        .putExtra(StopTimesWidgetConfigActivity.EXTRA_STOP_NAME, name)
+                                                                    StopTimesWidgetConfigActivity.newIntent(app, stop.id, name)
                                                                         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                                                 )
                                                             }

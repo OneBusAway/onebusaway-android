@@ -236,7 +236,11 @@ data class RouteRevealExtras(
     val routeId: String,
     /** Labels the selected row's leg; the drawer resolves everything else off the arrivals row. */
     val routeShortName: String,
-    val headsign: String?
+    val headsign: String?,
+    /** The trip whose vehicle to fit beside the stop, as an ETA-pill tap on the drawer does; null for none. */
+    val focusTripId: String? = null,
+    /** The direction to select the route in, as that tap does; null to let the drawer choose. */
+    val directionId: Int? = null
 ) {
     /**
      * The request that selects this row *within* the stop focused at [stopId]. Carrying
@@ -246,6 +250,8 @@ data class RouteRevealExtras(
     fun request(stopId: String): ShowRouteRequest = ShowRouteRequest(
         routeId = routeId,
         directionStopId = stopId,
+        focusTripId = focusTripId,
+        initialDirectionId = directionId,
         directionHeadsign = headsign
     )
 }
@@ -262,6 +268,19 @@ data class RouteRevealExtras(
  * `FocusedStop.fromIntent` reads, so that stays the one parser of it.
  */
 fun Intent.putStopRouteReveal(stop: FocusedStop, route: RouteRevealExtras): Intent = apply {
+    putStopReveal(stop)
+    putExtra(MapParams.ROUTE_ID, route.routeId)
+    putExtra(EXTRA_ROUTE_SHORT_NAME, route.routeShortName)
+    putExtra(EXTRA_ROUTE_DIRECTION_HEADSIGN, route.headsign)
+    putExtra(EXTRA_ROUTE_FOCUS_TRIP_ID, route.focusTripId)
+    route.directionId?.let { putExtra(EXTRA_ROUTE_DIRECTION_ID, it) }
+}
+
+/**
+ * The stop half of [putStopRouteReveal] alone: a launch intent that opens the map on [stop], in the
+ * exact shape `FocusedStop.fromIntent` reads.
+ */
+fun Intent.putStopReveal(stop: FocusedStop): Intent = apply {
     putExtra(MapParams.STOP_ID, stop.id)
     putExtra(MapParams.STOP_NAME, stop.name)
     putExtra(MapParams.STOP_CODE, stop.code)
@@ -272,9 +291,6 @@ fun Intent.putStopRouteReveal(stop: FocusedStop, route: RouteRevealExtras): Inte
         putExtra(MapParams.CENTER_LAT, it.latitude)
         putExtra(MapParams.CENTER_LON, it.longitude)
     }
-    putExtra(MapParams.ROUTE_ID, route.routeId)
-    putExtra(EXTRA_ROUTE_SHORT_NAME, route.routeShortName)
-    putExtra(EXTRA_ROUTE_DIRECTION_HEADSIGN, route.headsign)
 }
 
 /**
@@ -287,12 +303,14 @@ fun Intent.readRouteReveal(): RouteRevealExtras? {
     return RouteRevealExtras(
         routeId = routeId,
         routeShortName = routeShortName,
-        headsign = getStringExtra(EXTRA_ROUTE_DIRECTION_HEADSIGN)
+        headsign = getStringExtra(EXTRA_ROUTE_DIRECTION_HEADSIGN),
+        focusTripId = getStringExtra(EXTRA_ROUTE_FOCUS_TRIP_ID),
+        directionId = if (hasExtra(EXTRA_ROUTE_DIRECTION_ID)) getIntExtra(EXTRA_ROUTE_DIRECTION_ID, 0) else null
     )
 }
 
 /**
- * The two extras only this file writes and reads. Their neighbours in [MapParams] are genuinely
+ * The extras only this file writes and reads. Their neighbours in [MapParams] are genuinely
  * shared — HomeActivity, MapViewModel and the focus persistence all read STOP_ID/ROUTE_ID/CENTER_* —
  * but nothing in the map subsystem reads these, and the headsign reaches it through
  * [ShowRouteRequest.directionHeadsign] rather than by being parsed there. Keeping them here means
@@ -300,3 +318,5 @@ fun Intent.readRouteReveal(): RouteRevealExtras? {
  */
 private const val EXTRA_ROUTE_DIRECTION_HEADSIGN = ".RouteDirectionHeadsign"
 private const val EXTRA_ROUTE_SHORT_NAME = ".RouteShortName"
+private const val EXTRA_ROUTE_FOCUS_TRIP_ID = ".RouteFocusTripId"
+private const val EXTRA_ROUTE_DIRECTION_ID = ".RouteDirectionId"

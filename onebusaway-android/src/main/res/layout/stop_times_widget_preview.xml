@@ -12,109 +12,118 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<!-- Static preview shown in the widget picker before an API 31+ requestPinAppWidget placement;
-     StopTimesWidgetConfigActivity.pinWidgetWithConfig fills in the stop name and first route. -->
+<!-- The static picture of the widget shown in the widget picker and the pin dialog. It can't be filled
+     with rows the way the live widget is, so it spells out one route row in the same dimens and
+     drawables. StopTimesWidgetConfigActivity sets the stop and route names for the pin dialog. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:id="@+id/widget_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
+        android:paddingLeft="@dimen/widget_padding_horizontal"
+        android:paddingRight="@dimen/widget_padding_horizontal"
+        android:paddingTop="@dimen/widget_padding_vertical"
+        android:paddingBottom="@dimen/widget_padding_vertical"
         android:background="@drawable/widget_background">
+
+    <TextView
+            android:id="@+id/preview_stop_name"
+            android:fontFamily="@string/widget_font_family"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="@string/widget_preview_stop_name"
+            android:textColor="@color/md_theme_onSurface" />
+
+    <TextView
+            android:fontFamily="@string/widget_font_family"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:text="@string/widget_preview_updated_at"
+            android:textColor="@color/body_text_2" />
+
+    <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="4dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@color/md_theme_surfaceContainerHighest" />
 
     <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <!-- Header row: title + refresh -->
-        <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:background="@color/theme_primary"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:layout_marginBottom="4dp">
-
-            <TextView
-                    android:id="@+id/preview_stop_name"
-                    android:fontFamily="@string/widget_font_family"
-                    android:layout_width="0dp"
-                    android:layout_gravity="center_vertical"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:textSize="14sp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:text="@string/widget_preview_stop_name"
-                    android:textColor="@android:color/white" />
+        <FrameLayout
+                android:layout_width="@dimen/widget_badge_width"
+                android:layout_height="@dimen/widget_badge_height"
+                android:layout_marginEnd="10dp">
 
             <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_action_navigation_refresh"
-                    android:tint="@color/widget_refresh_icon" />
-        </LinearLayout>
-
-        <!-- Arrival row 1 -->
-        <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp">
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/widget_badge_bg"
+                    android:tint="@color/md_theme_surfaceContainerHighest" />
 
             <TextView
                     android:id="@+id/widget_route_1_title"
                     android:fontFamily="@string/widget_font_family"
-                    android:layout_width="60dp"
-                    android:layout_height="wrap_content"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:maxLines="1"
                     android:text="@string/widget_preview_route_name"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
                     android:textColor="@color/md_theme_onSurface" />
+        </FrameLayout>
 
             <TextView
                     android:fontFamily="@string/widget_font_family"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingLeft="10dp"
-                    android:paddingRight="10dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
+                    android:layout_marginEnd="@dimen/widget_eta_gap"
+                    android:minWidth="@dimen/widget_eta_min_width"
+                    android:paddingLeft="@dimen/widget_eta_padding_horizontal"
+                    android:paddingRight="@dimen/widget_eta_padding_horizontal"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:gravity="center"
                     android:background="@drawable/widget_eta_bg_on_time"
                     android:maxLines="1"
-                    android:minWidth="50dp"
                     android:text="@string/widget_preview_eta"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
                     android:textColor="@android:color/white" />
-        </LinearLayout>
 
-    </LinearLayout>
+            <TextView
+                    android:fontFamily="@string/widget_font_family"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/widget_eta_gap"
+                    android:minWidth="@dimen/widget_eta_min_width"
+                    android:paddingLeft="@dimen/widget_eta_padding_horizontal"
+                    android:paddingRight="@dimen/widget_eta_padding_horizontal"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:gravity="center"
+                    android:background="@drawable/widget_eta_bg_scheduled"
+                    android:maxLines="1"
+                    android:text="@string/widget_preview_eta_2"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/white" />
 
-    <!-- Footer -->
-    <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingLeft="18dp"
-            android:paddingRight="18dp">
-
-        <TextView
-                android:fontFamily="@string/widget_font_family"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/widget_preview_updated_at"
-                android:textSize="8sp"
-                android:paddingBottom="4dp"
-                android:textColor="@color/body_text_2" />
     </LinearLayout>
 
 </LinearLayout>

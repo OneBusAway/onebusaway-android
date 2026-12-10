@@ -226,11 +226,7 @@ private fun ArrivalsBoard(
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.stop_info_option_add_widget)) }, onClick = {
                             menuOpen = false
-                            context.startActivity(
-                                Intent(context, StopTimesWidgetConfigActivity::class.java)
-                                    .putExtra(StopTimesWidgetConfigActivity.EXTRA_STOP_ID, stopId)
-                                    .putExtra(StopTimesWidgetConfigActivity.EXTRA_STOP_NAME, title)
-                            )
+                            context.startActivity(StopTimesWidgetConfigActivity.newIntent(context, stopId, title))
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.stop_info_option_report_problem)) }, enabled = content != null, onClick = {
                             menuOpen = false

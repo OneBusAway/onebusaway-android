@@ -31,7 +31,8 @@ import org.onebusaway.android.time.WallTime
  * encode/decode-to-a-string shape). Each widget instance is keyed by its `appWidgetId`.
  *
  * Two kinds of data are stored per widget: the user's [WidgetConfig] (stop, name, route filter) and
- * the last-fetched [WidgetArrivalSnapshot].
+ * the last-fetched [WidgetArrivalSnapshot] of each of its stops, so switching stops has something to
+ * show at once.
  */
 object WidgetPrefs {
 
@@ -53,10 +54,13 @@ object WidgetPrefs {
     @Serializable
     private data class PendingPinConfig(val savedAtMs: Long, val config: WidgetConfig)
 
-    /** Serializes and persists a [WidgetConfig] for the given widget id. */
+    /** Serializes and persists a [WidgetConfig] for the given widget id, dropping the snapshots of stops it no longer holds. */
     fun saveConfig(context: Context, widgetId: Int, config: WidgetConfig) {
-        stopWidgetPrefs(context).edit()
-            .putString(configKey(widgetId), json.encodeToString(WidgetConfig.serializer(), config))
+        val prefs = stopWidgetPrefs(context)
+        val kept = config.stops.mapTo(mutableSetOf()) { snapshotKey(widgetId, it.stopId) }
+        prefs.edit()
+            .putString(configKey(widgetId), encodeConfig(config))
+            .apply { prefs.all.keys.filter { it.startsWith(snapshotKeyPrefix(widgetId)) && it !in kept }.forEach(::remove) }
             .apply()
     }
 
@@ -66,10 +70,10 @@ object WidgetPrefs {
     /** The [WidgetConfig] [encodeConfig] produced, or null if [raw] is null or unreadable. */
     fun decodeConfig(raw: String?): WidgetConfig? = decode(WidgetConfig.serializer(), raw, widgetId = -1)
 
-    /** Serializes and persists a [WidgetArrivalSnapshot] for the given widget id. */
+    /** Serializes and persists a [WidgetArrivalSnapshot] for its stop on the given widget. */
     fun saveSnapshot(context: Context, widgetId: Int, snapshot: WidgetArrivalSnapshot) {
         stopWidgetPrefs(context).edit()
-            .putString(snapshotKey(widgetId), json.encodeToString(WidgetArrivalSnapshot.serializer(), snapshot))
+            .putString(snapshotKey(widgetId, snapshot.stopId), json.encodeToString(WidgetArrivalSnapshot.serializer(), snapshot))
             .apply()
     }
 
@@ -80,10 +84,10 @@ object WidgetPrefs {
         widgetId
     )
 
-    /** The saved [WidgetArrivalSnapshot] for the widget, or null if none, or if it was fetched for another config. */
+    /** The saved [WidgetArrivalSnapshot] for the stop the widget shows, or null if none, or if it was fetched for other routes. */
     fun loadSnapshot(context: Context, widgetId: Int, config: WidgetConfig): WidgetArrivalSnapshot? = decode(
         WidgetArrivalSnapshot.serializer(),
-        stopWidgetPrefs(context).getString(snapshotKey(widgetId), null),
+        stopWidgetPrefs(context).getString(snapshotKey(widgetId, config.stopId), null),
         widgetId
     )?.takeIf { it.isFor(config) }
 
@@ -114,11 +118,12 @@ object WidgetPrefs {
         return pending.config
     }
 
-    /** Removes all stored data (config and snapshot) for the given widget id. */
+    /** Removes all stored data (config and snapshots) for the given widget id. */
     fun delete(context: Context, widgetId: Int) {
-        stopWidgetPrefs(context).edit()
+        val prefs = stopWidgetPrefs(context)
+        prefs.edit()
             .remove(configKey(widgetId))
-            .remove(snapshotKey(widgetId))
+            .apply { prefs.all.keys.filter { it.startsWith(snapshotKeyPrefix(widgetId)) }.forEach(::remove) }
             .apply()
     }
 
@@ -136,5 +141,8 @@ object WidgetPrefs {
 
     private fun configKey(widgetId: Int) = "widget_${widgetId}_config"
 
-    private fun snapshotKey(widgetId: Int) = "widget_${widgetId}_snapshot"
+    // Also the whole key of the one snapshot a widget had before it could hold several stops.
+    private fun snapshotKeyPrefix(widgetId: Int) = "widget_${widgetId}_snapshot"
+
+    private fun snapshotKey(widgetId: Int, stopId: String) = "${snapshotKeyPrefix(widgetId)}_$stopId"
 }

@@ -16,6 +16,6 @@
 <!-- The same schedule-deviation "delayed" fill color as the arrivals board's own ETA pills (#2043) -
      see ScheduleDeviation.Status.DELAYED.fillColorRes. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="6dp" />
+    <corners android:radius="8dp" />
     <solid android:color="@color/stop_info_delayed_fill" />
 </shape>

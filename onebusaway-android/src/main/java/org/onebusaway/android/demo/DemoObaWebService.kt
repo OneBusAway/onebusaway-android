@@ -140,6 +140,13 @@ class DemoObaWebService(private val fixture: DemoTransitFixture) : ObaWebService
         return ok(ListWithReferences(stops, references(stops = stops, routes = fixture.routes)))
     }
 
+    override suspend fun searchStops(input: String, maxCount: Int?): ObaEnvelope<ListWithReferences<StopReference>> {
+        val stops = fixture.stops
+            .filter { it.name?.contains(input, ignoreCase = true) == true }
+            .let { if (maxCount != null && maxCount > 0) it.take(maxCount) else it }
+        return ok(ListWithReferences(stops, references(stops = stops, routes = fixture.routes)))
+    }
+
     override suspend fun routesForLocation(
         lat: Double,
         lon: Double,

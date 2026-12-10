@@ -15,18 +15,20 @@
  */
 package org.onebusaway.android.app.di
 
+import android.content.Context
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
 import org.onebusaway.android.api.data.StopArrivalsDataSource
 import org.onebusaway.android.time.ElapsedClock
 import org.onebusaway.android.ui.widget.WidgetDeployments
 
 /**
- * A Hilt [EntryPoint] exposing the singleton graph to [org.onebusaway.android.ui.widget.WidgetArrivalWorker],
- * which `WorkManager`'s default (reflection-based) factory constructs directly — not through Hilt — so
- * it can't be `@AndroidEntryPoint`-injected. Resolved via `EntryPointAccessors.fromApplication(...)`
- * inside `doWork()`, the same manual-entry-point idea [ArrivalsViewModelFactoryEntryPoint] uses for a
+ * A Hilt [EntryPoint] exposing the singleton graph to [org.onebusaway.android.ui.widget.WidgetArrivalFetcher],
+ * an object that outlives any one broadcast, so nothing constructs it through Hilt. Resolved via
+ * `EntryPointAccessors.fromApplication(...)` on each fetch, the same manual-entry-point idea [ArrivalsViewModelFactoryEntryPoint] uses for a
  * Compose destination that can't be field-injected either. [org.onebusaway.android.ui.widget.StopTimesWidget]
  * (not Hilt-injected; see the manifest) uses it for [widgetDeployments].
  */
@@ -39,4 +41,12 @@ interface WidgetEntryPoint {
     fun elapsedClock(): ElapsedClock
 
     fun widgetDeployments(): WidgetDeployments
+
+    /** The process-lifetime scope the widget's fetches run on. */
+    @AppScope
+    fun appScope(): CoroutineScope
+
+    companion object {
+        fun get(context: Context): WidgetEntryPoint = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
+    }
 }

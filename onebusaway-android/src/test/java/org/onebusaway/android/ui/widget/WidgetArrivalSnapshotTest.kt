@@ -15,9 +15,11 @@
  */
 package org.onebusaway.android.ui.widget
 
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.onebusaway.android.models.ArrivalData
@@ -48,6 +50,30 @@ class WidgetArrivalSnapshotTest {
     )
 
     private fun WidgetArrivalSnapshot.Route.etas() = arrivals.map { ((it.displayTimeMs - now.epochMs) / 60_000L).toInt() }
+
+    @Test
+    fun `the next fetch starts where an empty or far-off answer left the window`() {
+        val default = 65
+        // Nothing known about the last window, or arrivals coming within the default one: start there.
+        assertEquals(default, build(emptyList()).nextFetchWindow(now, default))
+        assertEquals(default, build(listOf(at(20))).copy(searchedMinutes = 125).nextFetchWindow(now, default))
+        // Widened to find nothing, or to find only trips beyond the default window: start where it ended.
+        assertEquals(1385, build(emptyList()).copy(searchedMinutes = 1385).nextFetchWindow(now, default))
+        assertEquals(245, build(listOf(at(200))).copy(searchedMinutes = 245).nextFetchWindow(now, default))
+        // Once that trip comes within the default window, back to it.
+        assertEquals(default, build(listOf(at(200))).copy(searchedMinutes = 245).nextFetchWindow(ServerTime(now.epochMs + 150 * 60_000L), default))
+    }
+
+    @Test
+    fun `an empty route is clear for what is left of the searched window`() {
+        val snapshot = build(emptyList()).copy(searchedMinutes = 65)
+
+        assertEquals(65.minutes, snapshot.clearFor(now))
+        assertEquals(60.minutes, snapshot.clearFor(ServerTime(now.epochMs + 5 * 60_000L)))
+        // Past the window's end, or with no window recorded, nothing is known.
+        assertNull(snapshot.clearFor(ServerTime(now.epochMs + 65 * 60_000L)))
+        assertNull(build(emptyList()).clearFor(now))
+    }
 
     @Test
     fun `departed trips are dropped before they can crowd out upcoming ones`() {

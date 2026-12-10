@@ -30,6 +30,7 @@ import org.onebusaway.android.api.ObaApi
 import org.onebusaway.android.api.ObaApiException
 import org.onebusaway.android.api.data.StopArrivals
 import org.onebusaway.android.api.data.StopArrivalsDataSource
+import org.onebusaway.android.api.data.arrivalsWidenedWhileEmpty
 import org.onebusaway.android.database.oba.ImportGate
 import org.onebusaway.android.database.oba.RouteFavorites
 import org.onebusaway.android.database.oba.ServiceAlertDao
@@ -293,15 +294,7 @@ class DefaultArrivalsRepository @Inject constructor(
         minutesAfter: Int
     ): Result<ArrivalsData> = withContext(Dispatchers.IO) {
         importGate.awaitReady()
-        var minutes = minutesAfter
-        // Widen the window only while the fetch comes back empty; a wider window can't fix a failed
-        // request (#2410).
-        var result: Result<StopArrivals>
-        do {
-            result = stopArrivals.arrivals(stopId, minutes)
-            if (result.getOrNull()?.hasArrivals != false) break
-            minutes += MINUTES_AFTER_INCREMENT
-        } while (minutes <= MINUTES_AFTER_MAX)
+        val result = stopArrivals.arrivalsWidenedWhileEmpty(stopId, minutesAfter, MINUTES_AFTER_INCREMENT, MINUTES_AFTER_MAX)
 
         result.fold(
             onSuccess = { snapshot ->

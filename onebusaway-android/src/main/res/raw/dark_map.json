@@ -76,7 +76,7 @@
     "elementType": "geometry.fill",
     "stylers": [
       {
-        "color": "#2b3544"
+        "color": "#4b5a6f"
       }
     ]
   },
@@ -94,7 +94,7 @@
     "elementType": "geometry.fill",
     "stylers": [
       {
-        "color": "#38414e"
+        "color": "#677890"
       }
     ]
   },
@@ -103,7 +103,16 @@
     "elementType": "geometry.stroke",
     "stylers": [
       {
-        "color": "#212a37"
+        "color": "#364559"
+      }
+    ]
+  },
+  {
+    "featureType": "road.arterial",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#bbc2cb"
       }
     ]
   },
@@ -112,7 +121,7 @@
     "elementType": "geometry.fill",
     "stylers": [
       {
-        "color": "#38414e"
+        "color": "#536378"
       }
     ]
   },
@@ -121,7 +130,7 @@
     "elementType": "geometry.stroke",
     "stylers": [
       {
-        "color": "#212a37"
+        "color": "#364559"
       }
     ]
   },

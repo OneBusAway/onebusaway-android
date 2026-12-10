@@ -401,7 +401,8 @@ private fun applyMyLocation(map: GoogleMap, context: Context, enabled: Boolean) 
 /**
  * The map style for the current night-mode state. Both are raw resources rather than one being an
  * inline string, so the two stay comparable — the rules that quiet the basemap (POIs, the basemap's own
- * bus stops, freeways) have to be kept in step across them, and that is hard to see in escaped JSON.
+ * bus stops) and the freeway styling have to be kept in step across them, and that is hard to see in
+ * escaped JSON.
  */
 private fun resolveMapStyle(context: Context): MapStyleOptions = MapStyleOptions.loadRawResourceStyle(
     context,

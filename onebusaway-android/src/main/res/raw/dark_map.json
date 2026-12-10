@@ -105,11 +105,21 @@
     ]
   },
   {
+    "_comment": "Streets and freeways at 3.0:1 against the land; local streets a step dimmer at 2.2:1.",
     "featureType": "road",
     "elementType": "geometry.fill",
     "stylers": [
       {
-        "color": "#2b3544"
+        "color": "#677890"
+      }
+    ]
+  },
+  {
+    "featureType": "road",
+    "elementType": "geometry.stroke",
+    "stylers": [
+      {
+        "color": "#364559"
       }
     ]
   },
@@ -118,43 +128,44 @@
     "elementType": "labels.text.fill",
     "stylers": [
       {
+        "color": "#bbc2cb"
+      }
+    ]
+  },
+  {
+    "featureType": "road.local",
+    "elementType": "geometry.fill",
+    "stylers": [
+      {
+        "color": "#536378"
+      }
+    ]
+  },
+  {
+    "featureType": "road.local",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
         "color": "#9ca5b3"
       }
     ]
   },
   {
-    "featureType": "road.arterial",
-    "elementType": "geometry.fill",
+    "_comment": "Freeway route badges. Their numerals would otherwise take the road label grey above, unreadable on the white state-route oval; black reads on both that and the blue Interstate shield. It also colours the few freeway names drawn off a badge.",
+    "featureType": "road.highway",
+    "elementType": "labels",
     "stylers": [
       {
-        "color": "#38414e"
+        "visibility": "simplified"
       }
     ]
   },
   {
-    "featureType": "road.arterial",
-    "elementType": "geometry.stroke",
+    "featureType": "road.highway",
+    "elementType": "labels.text.fill",
     "stylers": [
       {
-        "color": "#212a37"
-      }
-    ]
-  },
-  {
-    "featureType": "road.local",
-    "elementType": "geometry.fill",
-    "stylers": [
-      {
-        "color": "#38414e"
-      }
-    ]
-  },
-  {
-    "featureType": "road.local",
-    "elementType": "geometry.stroke",
-    "stylers": [
-      {
-        "color": "#212a37"
+        "color": "#000000"
       }
     ]
   },
@@ -209,42 +220,6 @@
     "stylers": [
       {
         "lightness": -20
-      }
-    ]
-  },
-  {
-    "_comment": "Freeways and their ramps, demoted to the local-street colours this style already defines. road.highway is the parent of road.highway.controlled_access, so mainlines and on/off ramps are covered together. Appended so it overrides the road.highway colours set earlier in this file.",
-    "featureType": "road.highway",
-    "elementType": "geometry.fill",
-    "stylers": [
-      {
-        "color": "#38414e"
-      },
-      {
-        "weight": 1
-      }
-    ]
-  },
-  {
-    "_comment": "Matching casing, so the demoted freeway reads as one of the ordinary streets around it.",
-    "featureType": "road.highway",
-    "elementType": "geometry.stroke",
-    "stylers": [
-      {
-        "color": "#212a37"
-      },
-      {
-        "weight": 1
-      }
-    ]
-  },
-  {
-    "_comment": "Shields and route numbers are pure driving chrome, and the heaviest thing left once the lines are quiet.",
-    "featureType": "road.highway",
-    "elementType": "labels",
-    "stylers": [
-      {
-        "visibility": "off"
       }
     ]
   }

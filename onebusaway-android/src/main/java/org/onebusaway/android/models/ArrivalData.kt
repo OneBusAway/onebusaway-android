@@ -74,3 +74,43 @@ interface ArrivalData {
 
 /** Headway-based (exact_times=0) service window; server-clock bounds, [headway] in seconds. */
 data class FrequencyWindow(val startTime: ServerTime, val endTime: ServerTime, val headway: Long)
+
+/**
+ * The instants a stop shows for one arrival, as [resolveTimes] decides them.
+ *
+ * @param isArrival false at a trip's first stop, where the departure is what's shown
+ * @param scheduled the scheduled arrival (or departure)
+ * @param predictedTime the predicted counterpart as the server sent it, whether or not it is usable
+ * @param hasPrediction whether [display] is a real-time prediction rather than the schedule
+ * @param display the instant to show: the prediction when there is a usable one, else [scheduled]
+ */
+class ArrivalTimes(
+    val isArrival: Boolean,
+    val scheduled: ServerTime,
+    val predictedTime: ServerTime?,
+    val hasPrediction: Boolean,
+    val display: ServerTime
+)
+
+/**
+ * Which of this arrival's instants a stop shows. The one place this is decided, so every surface that
+ * lists the trip (the arrivals board, the home screen widget) names the same time for it.
+ *
+ * A trip's first stop shows its departure; every other stop its arrival. A prediction is only usable
+ * when the server actually gave one: a closed stop keeps `predicted:true` but suppresses the near-term
+ * prediction (decoded to a null instant at the wire→domain boundary, issue #1687), and keying off the
+ * boolean alone would treat that missing instant as a time.
+ */
+fun ArrivalData.resolveTimes(): ArrivalTimes {
+    val isArrival = stopSequence != 0
+    val scheduled = if (isArrival) scheduledArrivalTime else scheduledDepartureTime
+    val predictedTime = if (isArrival) predictedArrivalTime else predictedDepartureTime
+    val usablePrediction = predictedTime.takeIf { predicted }
+    return ArrivalTimes(
+        isArrival = isArrival,
+        scheduled = scheduled,
+        predictedTime = predictedTime,
+        hasPrediction = usablePrediction != null,
+        display = usablePrediction ?: scheduled
+    )
+}

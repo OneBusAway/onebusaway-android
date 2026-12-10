@@ -25,6 +25,7 @@ import org.onebusaway.android.R
 import org.onebusaway.android.models.ArrivalData
 import org.onebusaway.android.models.Occupancy
 import org.onebusaway.android.models.Status
+import org.onebusaway.android.models.resolveTimes
 import org.onebusaway.android.time.ServerTime
 import org.onebusaway.android.time.etaMinutes
 import org.onebusaway.android.ui.report.TripReportContext
@@ -197,34 +198,16 @@ class ArrivalInfo(
         // server-clock ServerTime — the ETA baseline can't be a device clock (#1620). The minute values
         // are floored per-instant then subtracted (unchanged behavior); the typed instants guarantee
         // the subtraction stays same-domain.
-        val scheduled: ServerTime
-        val predictedTime: ServerTime?
-        // If this is the first stop in the sequence, show the departure time.
-        if (data.stopSequence != 0) {
-            scheduled = data.scheduledArrivalTime
-            predictedTime = data.predictedArrivalTime
-            isArrival = true
-        } else {
-            // Show departure time
-            scheduled = data.scheduledDepartureTime
-            predictedTime = data.predictedDepartureTime
-            isArrival = false
-        }
+        // Which instants this stop shows is decided once, in resolveTimes (shared with the widget).
+        val times = data.resolveTimes()
+        val scheduled = times.scheduled
+        val predictedTime = times.predictedTime
+        val hasPrediction = times.hasPrediction
 
-        // A prediction is only usable when the server actually gave us one. A closed stop keeps
-        // `predicted:true` but suppresses the near-term prediction (decoded to a null instant at the
-        // wire→domain boundary, issue #1687); keying the ETA off the boolean alone would subtract a 0
-        // timestamp from "now" and render garbage (~ -29,718,596 min).
-        val hasPrediction = data.predicted && predictedTime != null
-
+        isArrival = times.isArrival
         scheduledTime = scheduled
-        if (hasPrediction) {
-            predicted = true
-            displayTime = predictedTime
-        } else {
-            predicted = false
-            displayTime = scheduled
-        }
+        predicted = hasPrediction
+        displayTime = times.display
         // eta is liveEta at the constructor's own `now` — reusing it here (instead of re-deriving the
         // displayTime-minus-now subtraction inline) is what keeps a later ticking countdown (issue
         // #1781) exactly consistent with this poll-time value at t=0.

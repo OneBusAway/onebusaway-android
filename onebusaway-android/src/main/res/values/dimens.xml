@@ -78,4 +78,25 @@
 
     <!-- Zoom buttons-->
 
+    <!-- Stop Times widget. Shared by the row layouts and StopTimesWidgetContent's pill-fit measurement. -->
+    <dimen name="widget_padding_horizontal">14dp</dimen>
+    <dimen name="widget_padding_horizontal_tight">5dp</dimen>
+    <dimen name="widget_padding_vertical">10dp</dimen>
+    <dimen name="widget_padding_vertical_tight">6dp</dimen>
+    <dimen name="widget_badge_width">52dp</dimen>
+    <dimen name="widget_badge_height">34dp</dimen>
+    <dimen name="widget_badge_gap">10dp</dimen>
+    <dimen name="widget_badge_text_size">18sp</dimen>
+    <dimen name="widget_eta_padding_horizontal">8dp</dimen>
+    <dimen name="widget_eta_gap">5dp</dimen>
+    <dimen name="widget_eta_min_width">50dp</dimen>
+    <!-- Room for a pill's two lines: the large figure and one small line. -->
+    <dimen name="widget_eta_height">40dp</dimen>
+    <!-- A route row with height to spare: the large figure plus two small lines. The row's badge matches it. -->
+    <dimen name="widget_eta_height_tall">54dp</dimen>
+    <!-- A pill's minutes, and the unit and clock time set small around them. -->
+    <dimen name="widget_eta_number_text_size">20sp</dimen>
+    <dimen name="widget_eta_small_text_size">11sp</dimen>
+    <!-- The time display's ETA, where the status colour is the text. -->
+    <dimen name="widget_time_eta_text_size">26sp</dimen>
 </resources>

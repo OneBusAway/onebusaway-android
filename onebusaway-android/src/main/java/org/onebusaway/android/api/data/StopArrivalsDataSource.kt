@@ -123,6 +123,28 @@ interface StopArrivalsDataSource {
     suspend fun arrivals(stopId: String, minutesAfter: Int): Result<StopArrivals>
 }
 
+/**
+ * [StopArrivalsDataSource.arrivals] at [minutesAfter], asked again [step] minutes wider while the stop
+ * comes back with no arrivals, up to [maxMinutesAfter]. Only an empty answer widens: a wider window
+ * can't fix a failed request (#2410), so a failure is returned as it came. The one widen-on-empty
+ * policy, shared by the arrivals board and the home screen widget so they can't drift apart.
+ */
+suspend fun StopArrivalsDataSource.arrivalsWidenedWhileEmpty(
+    stopId: String,
+    minutesAfter: Int,
+    step: Int,
+    maxMinutesAfter: Int
+): Result<StopArrivals> {
+    var minutes = minutesAfter
+    var result: Result<StopArrivals>
+    do {
+        result = arrivals(stopId, minutes)
+        if (result.getOrNull()?.hasArrivals != false) break
+        minutes += step
+    } while (minutes <= maxMinutesAfter)
+    return result
+}
+
 class DefaultStopArrivalsDataSource @Inject constructor(
     private val api: ObaApiProvider
 ) : StopArrivalsDataSource {

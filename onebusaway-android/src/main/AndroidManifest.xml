@@ -353,6 +353,16 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Stop Times home screen widget: configure screen (also the widget's own "reconfigure"
+             target, android:configure in xml/stop_times_widget_info.xml) and its stop picker. -->
+        <activity
+            android:name=".ui.widget.StopTimesWidgetConfigActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.widget.StopPickerActivity"
+            android:exported="false"
+            android:label="@string/widget_config_select_a_stop" />
+
 
         <!-- Shares captured/picked report photos with the camera and Open311 endpoints -->
         <provider
@@ -416,6 +426,55 @@
         <receiver
             android:name=".tracking.TripTrackingReceiver"
             android:exported="false" />
+
+        <!-- Stop Times home screen widget: not Hilt-injected (see WidgetEntryPoint) since a
+             BroadcastReceiver's onReceive() is too short-lived for the async arrival fetch, which
+             WidgetArrivalFetcher does instead, holding the broadcast open with goAsync(). -->
+        <receiver
+            android:name=".ui.widget.StopTimesWidget"
+            android:label="@string/widget_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stop_times_widget_info" />
+            <!-- The same widget first placed at each other size, for StopTimesWidget.setPlacementSize. -->
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.1x1"
+                android:resource="@xml/stop_times_widget_info_1x1" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.1x2"
+                android:resource="@xml/stop_times_widget_info_1x2" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.1x3"
+                android:resource="@xml/stop_times_widget_info_1x3" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.2x1"
+                android:resource="@xml/stop_times_widget_info_2x1" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.2x2"
+                android:resource="@xml/stop_times_widget_info_2x2" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.2x3"
+                android:resource="@xml/stop_times_widget_info_2x3" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.3x1"
+                android:resource="@xml/stop_times_widget_info_3x1" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.3x2"
+                android:resource="@xml/stop_times_widget_info_3x2" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.3x3"
+                android:resource="@xml/stop_times_widget_info_3x3" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.4x1"
+                android:resource="@xml/stop_times_widget_info_4x1" />
+            <meta-data
+                android:name="org.onebusaway.android.widget.size.4x3"
+                android:resource="@xml/stop_times_widget_info_4x3" />
+        </receiver>
 
         <meta-data
             android:name="com.google.android.gms.version"

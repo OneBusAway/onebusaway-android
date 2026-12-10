@@ -53,6 +53,12 @@ interface LocationSearchDataSource {
     suspend fun routesNearOrEmpty(lat: Double, lon: Double, query: String?, radius: Int?): Result<List<ObaRoute>>
 
     suspend fun stopsNearOrEmpty(lat: Double, lon: Double, query: String?, radius: Int?): Result<List<ObaStop>>
+
+    /**
+     * Stops anywhere on the server that it matches to [name], at most [maxCount] of them; empty when it
+     * matches none. A server without a name search is a [Result.failure], as a transport failure is.
+     */
+    suspend fun stopsNamedOrEmpty(name: String, maxCount: Int): Result<List<ObaStop>>
 }
 
 /** Default implementation backed by [ObaWebService]; adapts each reference via [DtoRoute]/[DtoStop]. */
@@ -101,6 +107,10 @@ class DefaultLocationSearchDataSource @Inject constructor(
     ): Result<List<ObaStop>> = api.call {
         it.stopsForLocation(lat, lon, query, radius).listOrEmpty().map(::DtoStop)
     }.onFailure { Log.e(TAG, "stopsNearOrEmpty failed", it) }
+
+    override suspend fun stopsNamedOrEmpty(name: String, maxCount: Int): Result<List<ObaStop>> = api.call {
+        it.searchStops(name, maxCount).listOrEmpty().map(::DtoStop)
+    }.onFailure { Log.e(TAG, "stopsNamedOrEmpty failed", it) }
 
     private companion object {
         const val TAG = "LocationSearchDataSource"

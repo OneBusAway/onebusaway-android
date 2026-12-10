@@ -203,4 +203,5 @@
     <color name="md_theme_surfaceContainer">#ECEFE6</color>
     <color name="md_theme_surfaceContainerHigh">#E6E9E0</color>
     <color name="md_theme_surfaceContainerHighest">#E0E4DB</color>
+
 </resources>

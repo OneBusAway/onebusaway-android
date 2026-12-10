@@ -96,7 +96,7 @@
     <string name="map_option_search">Haku</string>
     <string name="main_help_title">Ohje</string>
     <string name="main_help_whatsnew_title">Mitä uutta?</string>
-    <string name="main_help_whatsnew">&#8226;\u0020Rohkea uusi ulkoasu rohkeaan uuteen aikaan\n&#8226;\u0020Saapumiset on nyt ryhmitelty reiteittäin\n&#8226;\u0020Mikroliikkuminen lisätty pyörätasoon\n&#8226;\u0020Näet pysäkin reitit napauttamalla sitä\n&#8226;\u0020Lähennä nähdäksesi lähellä olevat reitit\n&#8226;\u0020Ajoneuvojen sijainnit ekstrapoloidaan ja animoidaan\n&#8226;\u0020Seuraa bussiasi reaaliaikaisilla ilmoituksilla\n&#8226;\u0020Merkittäviä parannuksia matkasuunnittelijaan\n&#8226;\u0020Useita pieniä virhekorjauksia\n\nKatso https://bit.ly/oba-android-releases</string>
+    <string name="main_help_whatsnew">&#8226;\u0020Rohkea uusi ulkoasu rohkeaan uuteen aikaan\n&#8226;\u0020Saapumiset on nyt ryhmitelty reiteittäin\n&#8226;\u0020Mikroliikkuminen lisätty pyörätasoon\n&#8226;\u0020Näet pysäkin reitit napauttamalla sitä\n&#8226;\u0020Lähennä nähdäksesi lähellä olevat reitit\n&#8226;\u0020Ajoneuvojen sijainnit ekstrapoloidaan ja animoidaan\n&#8226;\u0020Seuraa bussiasi reaaliaikaisilla ilmoituksilla\n&#8226;\u0020Merkittäviä parannuksia matkasuunnittelijaan\n&#8226;\u0020Useita pieniä virhekorjauksia\n\nMikä siirtyi tai muuttui:\n&#8226;\u0020Matkan tila: paina saapumisaikaa pitkään\n&#8226;\u0020Tähdellä merkityt pysäkit: avautuvat saapumistauluun ilman karttaa (napauta karttakuvaketta nähdäksesi kartalla)\n&#8226;\u0020Bussimerkit kartalla: yksinkertaistetut merkit ilman suuntanuolta tai viivästysvärejä; bussin napauttaminen ei enää avaa infokuplaa\n&#8226;\u0020Satelliittinäkymä: poistettu uudistuksessa\n&#8226;\u0020Pidätkö vanhasta asettelusta? Ohje tai Asetukset \u2192 Valitse asettelusi\n\nKatso https://bit.ly/oba-android-releases</string>
     <string name="main_help_close">Sulje</string>
     <string name="main_help_legend_title">Legenda</string>
     <string name="main_help_legend_ontime">Vihreä tarkoittaa “ajoissa”</string>
@@ -461,6 +461,8 @@
     <string name="preferences_preferred_units_option_metric">Kilometrit ja metrit</string>
     <string name="preferences_preferred_units_option_imperial">Mailit ja jalat</string>
 
+    <string name="preferences_choose_your_layout_title">Valitse asettelusi</string>
+    <string name="preferences_choose_your_layout_summary">Esikatsele ja valitse navigointi- ja saapumistyylit</string>
     <string name="preferences_show_negative_arrivals_title">Näytä lähteneet bussit</string>
     <string name="preferences_show_negative_arrivals_summary">Lisää juuri lähteneet bussit 
         negatiivisina saapumisaikoina

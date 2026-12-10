@@ -41,7 +41,10 @@ import org.onebusaway.android.ui.regions.RegionsRoute
  * screen, and the pure-Compose settings + advanced-settings screens. Host-bound actions (theme
  * recreate, go-home, refresh-regions, OTP-URL change) recover the host via [findActivity].
  */
-fun NavGraphBuilder.settingsGraph(navController: NavHostController) {
+fun NavGraphBuilder.settingsGraph(
+    navController: NavHostController,
+    onOpenChooseLayout: () -> Unit = {}
+) {
     // Agencies destination: the transit agencies in the current region.
     // Reached in-app from the help menu (HelpAction.AGENCIES navigates here via a
     // navIntent route). State lives in the Hilt AgenciesViewModel. Non-exported.
@@ -115,7 +118,8 @@ fun NavGraphBuilder.settingsGraph(navController: NavHostController) {
                             activity.getString(R.string.powered_by_oba_url).toUri()
                         )
                     )
-                }
+                },
+                onChooseLayout = onOpenChooseLayout
             )
         }
     }

@@ -301,7 +301,10 @@ fun HomeNavHost(
         tripGraph(navController)
         myListsGraph(navController)
         homeListsGraph(navController)
-        settingsGraph(navController)
+        settingsGraph(
+            navController = navController,
+            onOpenChooseLayout = { home.helpViewModel.showLayoutChoices() }
+        )
         reportGraph(navController)
         tripPlanGraph(navController)
         extraDestinations(navController)

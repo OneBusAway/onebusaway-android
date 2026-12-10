@@ -103,7 +103,7 @@
     <string name="map_option_search">Search</string>
     <string name="main_help_title">Help</string>
     <string name="main_help_whatsnew_title">What’s New?</string>
-    <string name="main_help_whatsnew">&#8226;\u0020Bold new look for a bold new era\n&#8226;\u0020Arrivals are now grouped by route\n&#8226;\u0020“Show only this route” is back: long-press a route at a stop\n&#8226;\u0020Swipe a route right to hide it at a stop\n&#8226;\u0020Micromobility added to the bike overlay\n&#8226;\u0020Tap a stop to see its routes\n&#8226;\u0020Zoom in to see nearby routes\n&#8226;\u0020Vehicle locations extrapolated and animated\n&#8226;\u0020Track your bus with live notifications\n&#8226;\u0020Significant improvements to the trip planner\n&#8226;\u0020Several small bug fixes\n\nSee https://bit.ly/oba-android-releases</string>
+    <string name="main_help_whatsnew">&#8226;\u0020Bold new look for a bold new era\n&#8226;\u0020Arrivals are now grouped by route\n&#8226;\u0020“Show only this route” is back: long-press a route at a stop\n&#8226;\u0020Swipe a route right to hide it at a stop\n&#8226;\u0020Micromobility added to the bike overlay\n&#8226;\u0020Tap a stop to see its routes\n&#8226;\u0020Zoom in to see nearby routes\n&#8226;\u0020Vehicle locations extrapolated and animated\n&#8226;\u0020Track your bus with live notifications\n&#8226;\u0020Significant improvements to the trip planner\n&#8226;\u0020Several small bug fixes\n\nWhat moved or changed:\n&#8226;\u0020Trip status: press and hold an arrival time\n&#8226;\u0020Starred stops: open a mapless arrivals board (tap the map icon on the stop to view on map)\n&#8226;\u0020Bus markers on map: simplified markers without heading arrows or delay colors; tapping a bus no longer opens an info bubble\n&#8226;\u0020Satellite view: removed in the redesign\n&#8226;\u0020Prefer the old layout? Help or Settings \u2192 Choose Your Layout (Classic list navigation and time-ordered arrivals)\n\nSee https://bit.ly/oba-android-releases</string>
     <string name="main_help_close">Close</string>
     <string name="main_help_legend_title">Legend</string>
     <string name="main_help_legend_ontime">Green means “On time” - within a minute and a half of
@@ -693,6 +693,8 @@
     <string name="preferences_app_theme_option_light">Light Theme</string>
     <string name="preferences_app_theme_option_dark">Dark Theme</string>
 
+    <string name="preferences_choose_your_layout_title">Choose Your Layout</string>
+    <string name="preferences_choose_your_layout_summary">Preview and select navigation and arrival styles</string>
     <string name="preferences_show_negative_arrivals_title">Show departed buses</string>
     <string name="preferences_show_negative_arrivals_summary">Include buses that just left as
         negative arrival times

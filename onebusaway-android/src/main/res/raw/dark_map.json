@@ -9,11 +9,49 @@
     ]
   },
   {
-    "featureType": "all",
+    "_comment": "Borders, natural ground and POI areas get the flat land colour. They are listed by type rather than as all, because a colour on a parent would also flatten landscape.man_made below.",
+    "featureType": "administrative",
     "elementType": "geometry",
     "stylers": [
       {
         "color": "#242f3e"
+      }
+    ]
+  },
+  {
+    "featureType": "landscape.natural",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#242f3e"
+      }
+    ]
+  },
+  {
+    "featureType": "poi",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#242f3e"
+      }
+    ]
+  },
+  {
+    "_comment": "Built-up land and buildings are one feature type, so a flat colour can't tell them apart. Inverting Google's own shading keeps buildings distinct from their blocks at every zoom; it is limited to this type, with the hue set to the land colour and saturation cut, because inverting everything brings back strong green and brown tints.",
+    "featureType": "landscape.man_made",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "invert_lightness": true
+      },
+      {
+        "hue": "#242f3e"
+      },
+      {
+        "saturation": -50
+      },
+      {
+        "lightness": 12
       }
     ]
   },

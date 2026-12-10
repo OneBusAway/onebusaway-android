@@ -94,7 +94,7 @@
     "elementType": "geometry.fill",
     "stylers": [
       {
-        "color": "#73859f"
+        "color": "#677890"
       }
     ]
   },
@@ -108,11 +108,20 @@
     ]
   },
   {
+    "featureType": "road.arterial",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#bbc2cb"
+      }
+    ]
+  },
+  {
     "featureType": "road.local",
     "elementType": "geometry.fill",
     "stylers": [
       {
-        "color": "#59697f"
+        "color": "#536378"
       }
     ]
   },

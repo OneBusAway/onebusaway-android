@@ -181,7 +181,7 @@ class TrackedRouteStoreTest {
         val store = store()
         store.track(route(stopId = "1_100"), NOW)
         store.track(route(stopId = "1_200"), NOW)
-        val before = store.routes.value
+        val before = store.snapshot()
 
         store.track(route(stopId = "1_100"), NOW)
         store.restore(before)
@@ -190,21 +190,36 @@ class TrackedRouteStoreTest {
     }
 
     @Test
-    fun `restore preserves tracked rows from other deployments`() {
+    fun `restoring a pre-track snapshot recovers a row evicted from another deployment`() {
         val preferences = FakePreferencesRepository()
         val seattle = "https://seattle.oba.example.com/"
         val tampa = "https://tampa.oba.example.com/"
         var active = tampa
         val store = store(preferences) { active }
-        store.track(route(stopId = "2_200", deploymentKey = tampa), NOW)
+        val tampaRoute = route(stopId = "2_200", deploymentKey = tampa)
+        store.track(tampaRoute, NOW)
 
         active = seattle
         store.refreshDeployment()
-        val before = store.routes.value
-        store.track(route(stopId = "1_100", deploymentKey = seattle), NOW)
-        store.restore(before)
+        val a1 = route(stopId = "1_100", deploymentKey = seattle)
+        val a2 = route(stopId = "1_200", deploymentKey = seattle)
+        val a3 = route(stopId = "1_300", deploymentKey = seattle)
+        store.track(a1, NOW)
+        store.track(a2, NOW)
 
+        // Tracking a third route in Seattle hits MAX_TRACKED_ROUTES (3) and evicts Tampa's row.
+        val before = store.snapshot()
+        store.track(a3, NOW)
+        active = tampa
+        store.refreshDeployment()
         assertEquals(emptyList<TrackedRoute>(), store.routes.value)
+
+        // Restoring the pre-track snapshot brings back both Seattle's prior order and Tampa's row.
+        active = seattle
+        store.refreshDeployment()
+        store.restore(before)
+        assertEquals(listOf(tracked(stopId = "1_200", deploymentKey = seattle), tracked(stopId = "1_100", deploymentKey = seattle)), store.routes.value)
+
         active = tampa
         store.refreshDeployment()
         assertEquals(listOf(tracked(stopId = "2_200", deploymentKey = tampa)), store.routes.value)

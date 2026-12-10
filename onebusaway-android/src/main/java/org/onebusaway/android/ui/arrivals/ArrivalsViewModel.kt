@@ -303,7 +303,7 @@ class ArrivalsViewModel @AssistedInject constructor(
             actions = actions,
             favoriteRouteIds = favoriteRouteIds,
             trackedRows = trackedRows,
-            deploymentKey = trackedRoutes.currentDeploymentKey,
+            deploymentKey = deploymentKey,
             alerts = shown,
             hiddenAlertCount = hiddenCount,
             stopCode = stopCode,

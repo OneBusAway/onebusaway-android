@@ -20,7 +20,6 @@ import androidx.appcompat.app.AppCompatActivity
 import org.onebusaway.android.R
 import org.onebusaway.android.app.di.DatabaseEntryPoint
 import org.onebusaway.android.app.di.FirebaseMessagingEntryPoint
-import org.onebusaway.android.app.di.TripTrackingEntryPoint
 import org.onebusaway.android.map.ShowRouteRequest
 import org.onebusaway.android.tracking.TrackedRoute
 import org.onebusaway.android.tracking.TrackedRouteKey
@@ -156,7 +155,7 @@ fun createArrivalActionHandler(
     /** Starts or stops the live countdown notification for this whole route row (#2166). */
     override fun onToggleTracking(arrival: ArrivalInfo) {
         val content = currentContent()
-        val deploymentKey = TripTrackingEntryPoint.store(activity).currentDeploymentKey
+        val deploymentKey = content?.deploymentKey.orEmpty()
         val route = arrival.toTrackedRoute(
             stopName = content?.header?.name.orEmpty(),
             stopLat = content?.stopLat ?: 0.0,

@@ -388,7 +388,6 @@ private suspend fun fetchStopBadges(
     context: Context,
     stop: StopListItem
 ): List<ArrivalBadge> = runCatchingCancellable {
-    val deploymentKey = TripTrackingEntryPoint.store(context).currentDeploymentKey
     val snapshot = NetworkEntryPoint.getStopArrivals(context)
         .arrivals(stop.id, ARRIVALS_MINUTES_AFTER)
         .getOrThrow()
@@ -396,7 +395,7 @@ private suspend fun fetchStopBadges(
     // rows don't render the favorite star.
     convertArrivals(context, snapshot.arrivals, ServerTime(snapshot.currentTime), false)
         .take(MAX_ARRIVALS_PER_STOP)
-        .map { it.toBadge(context, stop, deploymentKey) }
+        .map { it.toBadge(context, stop, snapshot.deploymentKey) }
 }.getOrDefault(emptyList())
 
 /** Re-flags each badge against the live set of tracked route rows (#2166). */

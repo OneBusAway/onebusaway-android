@@ -141,23 +141,22 @@ class TrackedRouteStore internal constructor(
     }
 
     /**
+     * Complete persisted tracked-route snapshot across all deployments, for rollback when a
+     * caller's post-write work (such as starting the foreground service) fails and must also
+     * recover any row evicted by [MAX_TRACKED_ROUTES].
+     */
+    fun snapshot(): List<TrackedRoute> = allRoutes
+
+    /**
      * Puts the tracked set back to exactly [routes] — the undo half of [track], for a caller whose own
      * work failed after the write.
      *
      * Not a general setter, and not interchangeable with [untrack]: a [track] call can *promote* a row
-     * that was already tracked, so undoing it means restoring the list that was there, not removing the
-     * row. Takes a list this store previously published, which is why it needs no invariant check.
+     * that was already tracked or evict a row from another deployment, so undoing it means restoring
+     * the complete [snapshot] that was there, not removing the row.
      */
     fun restore(routes: List<TrackedRoute>) {
-        update { existing ->
-            val current = currentDeploymentKey
-            val otherDeployments = if (current.isBlank()) {
-                existing
-            } else {
-                existing.filterNot { it.key.deploymentKey == current }
-            }
-            (routes + otherDeployments).take(MAX_TRACKED_ROUTES)
-        }
+        update { routes.take(MAX_TRACKED_ROUTES) }
     }
 
     /** Stops tracking the session identified by [key] in the current deployment. */

@@ -31,8 +31,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import org.onebusaway.android.R
 import org.onebusaway.android.app.di.AppScope
 import org.onebusaway.android.demo.DemoModeState
+import org.onebusaway.android.preferences.PreferencesRepository
 import org.onebusaway.android.region.RegionRepository
 import org.onebusaway.android.time.WallTime
 
@@ -56,6 +58,7 @@ class TripTrackingController @Inject constructor(
     private val store: TrackedRouteStore,
     private val regionRepository: RegionRepository,
     private val demoMode: DemoModeState,
+    private val preferences: PreferencesRepository,
     @param:AppScope private val appScope: CoroutineScope
 ) {
 
@@ -65,7 +68,10 @@ class TripTrackingController @Inject constructor(
         NOTIFICATIONS_DISABLED,
 
         /** The platform refused the foreground start. Rare, and not the rider's doing. */
-        SERVICE_REFUSED
+        SERVICE_REFUSED,
+
+        /** The tapped row came from a deployment that is no longer active. */
+        INACTIVE_DEPLOYMENT
     }
 
     /** True when [key]'s route row is currently tracked. */
@@ -76,10 +82,14 @@ class TripTrackingController @Inject constructor(
      * Returns null on success, else why it did not take.
      */
     fun track(route: TrackedRoute): Refusal? {
+        if (route.key.deploymentKey != store.currentDeploymentKey) {
+            Log.w(TAG, "Ignoring track for inactive deployment ${route.key.deploymentKey} (active=${store.currentDeploymentKey})")
+            return Refusal.INACTIVE_DEPLOYMENT
+        }
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             return Refusal.NOTIFICATIONS_DISABLED
         }
-        val before = store.routes.value
+        val before = store.snapshot()
         store.track(route, WallTime.now())
         return try {
             ContextCompat.startForegroundService(context, Intent(context, TripTrackingService::class.java))
@@ -111,7 +121,11 @@ class TripTrackingController @Inject constructor(
             override fun onStart(owner: LifecycleOwner) = resume()
         })
         appScope.launch {
-            combine(regionRepository.region, demoMode.active) { _, _ -> store.currentDeploymentKey }
+            combine(
+                regionRepository.region,
+                demoMode.active,
+                preferences.observeString(R.string.preference_key_oba_api_url, null)
+            ) { _, _, _ -> store.currentDeploymentKey }
                 .distinctUntilChanged()
                 .collect { deploymentKey ->
                     store.refreshDeployment()

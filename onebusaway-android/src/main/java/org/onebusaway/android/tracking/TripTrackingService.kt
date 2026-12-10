@@ -90,7 +90,7 @@ class TripTrackingService : Service() {
     private var renderJob: Job? = null
 
     /** Where each tracked stop stands: when it was last asked, and its last good answer. */
-    private val polls = mutableMapOf<String, StopPoll>()
+    private val polls = mutableMapOf<StopPollKey, StopPoll>()
 
     /** The last card posted per notification id, so an unchanged tick costs no re-post. */
     private val rendered = mutableMapOf<Int, TrackedRouteCard>()
@@ -180,8 +180,8 @@ class TripTrackingService : Service() {
             return null
         }
         forgetUntracked(routes)
-        val stopIds = routes.map { it.key.stopId }.distinct()
-        fetchStaleStops(stopIds)
+        val stopKeys = routes.map { StopPollKey(it.key.deploymentKey, it.key.stopId) }.distinct()
+        fetchStaleStops(stopKeys)
 
         // One reading for the whole pass. The countdowns, the cards and the wake-up that times them
         // all have to be measured against the same instant, or the sleep is timing a number other
@@ -210,11 +210,11 @@ class TripTrackingService : Service() {
         )
         // Read after the poll and after the new cadence is set: a fetch that just landed re-dates its
         // stop, and its response is the anchor the countdowns are now projected from.
-        return nextRenderDelay(resolved.mapNotNull { it.now }, stopIds.minOf { untilDue(it, elapsed) })
+        return nextRenderDelay(resolved.mapNotNull { it.now }, stopKeys.minOf { untilDue(it, elapsed) })
     }
 
     /**
-     * How long until [stopId] is due another fetch, zero or negative when it is due now — including
+     * How long until [stopKey] is due another fetch, zero or negative when it is due now — including
      * a stop that has never been asked.
      *
      * The single statement of the cadence, read both by the fetch filter and by the next wake-up, so
@@ -222,7 +222,7 @@ class TripTrackingService : Service() {
      * [StopSnapshot.receivedAt]: a stop whose fetches keep failing has no receipt to age, so a
      * receipt-based cadence would call it due forever and retry it as fast as the loop can turn.
      */
-    private fun untilDue(stopId: String, elapsed: ElapsedTime): Duration = polls[stopId]?.let { pollInterval - (elapsed - it.askedAt) } ?: Duration.ZERO
+    private fun untilDue(stopKey: StopPollKey, elapsed: ElapsedTime): Duration = polls[stopKey]?.let { pollInterval - (elapsed - it.askedAt) } ?: Duration.ZERO
 
     /** Posts the cards, keeping the foreground anchor on the most-recently-tracked one. */
     private fun post(cards: List<TrackedRouteCard>): Boolean {
@@ -267,7 +267,7 @@ class TripTrackingService : Service() {
             return Resolved(route, TrackingOutcome.Retire, now = null)
         }
 
-        val snapshot = polls[route.key.stopId]?.snapshot
+        val snapshot = polls[StopPollKey(route.key.deploymentKey, route.key.stopId)]?.snapshot
             ?: return Resolved(route, pendingOutcomeFor(route.key, elapsed), now = null)
         pendingSince.remove(route.key)
 
@@ -321,45 +321,54 @@ class TripTrackingService : Service() {
      * same fan-out the starred-stops badge poll uses). The snapshot writes stay on this scope's Main
      * dispatcher, so the map needs no synchronization.
      */
-    private suspend fun fetchStaleStops(stopIds: List<String>) = coroutineScope {
+    private suspend fun fetchStaleStops(stopKeys: List<StopPollKey>) = coroutineScope {
         val elapsed = elapsedClock.now()
-        stopIds.filter { untilDue(it, elapsed) <= Duration.ZERO }
-            .map { stopId -> async { fetch(stopId) } }
+        stopKeys.filter { untilDue(it, elapsed) <= Duration.ZERO }
+            .map { stopKey -> async { fetch(stopKey) } }
             .awaitAll()
     }
 
-    private suspend fun fetch(stopId: String) {
+    private suspend fun fetch(stopKey: StopPollKey) {
         // Stamped before the request, so the cadence measures from when the stop was asked whether or
         // not it answers.
         val askedAt = elapsedClock.now()
-        val before = polls[stopId]
-        polls[stopId] = StopPoll(askedAt, before?.snapshot)
+        val before = polls[stopKey]
+        polls[stopKey] = StopPoll(askedAt, before?.snapshot)
         // The arrivals screen's own default window. Tracking a row needs only the next few
         // departures, so there is nothing here to size the window around — unlike the earlier design,
         // which pinned one trip that might sit far out and had to be kept provably inside the window.
         // The adaptation and the per-row lift both happen here, off the main thread, so the tick that
         // consumes them does no work beyond a map lookup.
-        val deploymentKey = store.currentDeploymentKey
         val result = try {
             withContext(Dispatchers.IO) {
-                stopArrivals.arrivals(stopId, DefaultArrivalsRepository.MINUTES_AFTER_DEFAULT)
+                stopArrivals.arrivals(stopKey.stopId, DefaultArrivalsRepository.MINUTES_AFTER_DEFAULT)
                     .map { response ->
                         val serverTime = ServerTime(response.currentTime)
-                        serverTime to matchesByRow(response.arrivals, serverTime, deploymentKey)
+                        Triple(
+                            response.deploymentKey,
+                            serverTime,
+                            matchesByRow(response.arrivals, serverTime, response.deploymentKey)
+                        )
                     }
             }
         } catch (e: CancellationException) {
             // A Track or Untrack restarts the render loop, which cancels this request mid-flight. The
             // stop was neither answered nor refused, so put its cadence back: leaving it stamped as
             // asked would sit it out a whole interval over a request that never happened.
-            if (before == null) polls.remove(stopId) else polls[stopId] = before
+            if (before == null) polls.remove(stopKey) else polls[stopKey] = before
             throw e
         }
         // Stamp the receipt as close to the response as possible: it is the baseline the server clock
         // is projected forward from between polls.
         val receivedAt = elapsedClock.now()
-        result.onSuccess { (serverTime, matches) ->
-            polls[stopId] = StopPoll(
+        result.onSuccess { (responseDeployment, serverTime, matches) ->
+            if (responseDeployment != stopKey.deploymentKey) {
+                // A deployment toggle happened before ObaApiProvider selected an endpoint; restore the
+                // prior poll slot rather than caching another deployment's answer under this key.
+                if (before == null) polls.remove(stopKey) else polls[stopKey] = before
+                return@onSuccess
+            }
+            polls[stopKey] = StopPoll(
                 askedAt = askedAt,
                 snapshot = StopSnapshot(
                     matches = matches,
@@ -370,7 +379,7 @@ class TripTrackingService : Service() {
         }.onFailure {
             // Keep the previous snapshot and let its countdowns keep projecting; a dropped poll is not
             // a reason to take a card down. Retirement is decided by the row's own times, not by ours.
-            Log.w(TAG, "Tracking poll for stop $stopId failed - keeping the last good arrivals", it)
+            Log.w(TAG, "Tracking poll for stop ${stopKey.stopId} failed - keeping the last good arrivals", it)
         }
     }
 
@@ -383,7 +392,7 @@ class TripTrackingService : Service() {
             notificationManager.cancel(id)
             rendered.remove(id)
         }
-        polls.keys.retainAll(routes.mapTo(mutableSetOf()) { it.key.stopId })
+        polls.keys.retainAll(routes.mapTo(mutableSetOf()) { StopPollKey(it.key.deploymentKey, it.key.stopId) })
     }
 
     /**
@@ -418,6 +427,9 @@ class TripTrackingService : Service() {
         anchorId = null
         stopSelf()
     }
+
+    /** Cache key scoping each stop's poll cadence and snapshot to a single OBA deployment (#2488). */
+    private data class StopPollKey(val deploymentKey: String, val stopId: String)
 
     /**
      * Where one tracked stop stands: when it was last [asked][askedAt], and the last answer it gave

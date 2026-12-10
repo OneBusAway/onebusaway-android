@@ -163,7 +163,8 @@ class ArrivalsViewModelTest {
         isStale: Boolean = false,
         favorite: Boolean = false,
         hideAlertsByDefault: Boolean = false,
-        stopRouteIds: Set<String> = emptySet()
+        stopRouteIds: Set<String> = emptySet(),
+        deploymentKey: String = ""
     ) = ArrivalsData(
         arrivals = emptyList(),
         routeGroups = emptyList(),
@@ -177,7 +178,8 @@ class ArrivalsViewModelTest {
         stopCode = null,
         stopLat = 0.0,
         stopLon = 0.0,
-        stopRouteIds = stopRouteIds
+        stopRouteIds = stopRouteIds,
+        deploymentKey = deploymentKey
     )
 
     @Test
@@ -591,5 +593,22 @@ class ArrivalsViewModelTest {
         repository.hiddenRoutes.value = setOf("A", "withdrawn")
 
         assertEquals(setOf("A"), viewModel.hiddenRouteIds)
+    }
+
+    @Test
+    fun `content carries the response deployment key rather than the live store deployment`() = runTest {
+        val seattle = "https://seattle.oba.example.com/"
+        val tampa = "https://tampa.oba.example.com/"
+        val viewModel = ArrivalsViewModel(
+            stopId = "1_100",
+            repository = FakeArrivalsRepository(Result.success(data(deploymentKey = seattle))),
+            trackedRoutes = TrackedRouteStore(FakePreferencesRepository()) { tampa },
+            rateLimit = ObaRateLimit { null }
+        )
+
+        viewModel.refresh()
+
+        val content = viewModel.state.value as ArrivalsUiState.Content
+        assertEquals(seattle, content.deploymentKey)
     }
 }

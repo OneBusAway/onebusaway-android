@@ -80,6 +80,16 @@ class ObaApiProvider @Inject constructor(
     }
 
     /**
+     * Like [call], but hands [block] the [deploymentKey] of the deployment it is running against —
+     * making endpoint selection and provenance capture one decision (see [callOrNullFromDeployment]).
+     */
+    suspend fun <T> callFromDeployment(block: suspend (ObaWebService, String) -> T): Result<T> {
+        if (demoMode.isActive) return attempt { onDemoDeployment { block(it, DEMO_DEPLOYMENT) } }
+        val base = baseUrl() ?: return Result.failure(noEndpoint())
+        return attemptLive(base) { block(it, base.toString()) }
+    }
+
+    /**
      * Like [call], but yields `success(null)` when there's no endpoint yet — for callers (e.g. the map)
      * that treat "no region" as nothing-to-show rather than an error.
      */

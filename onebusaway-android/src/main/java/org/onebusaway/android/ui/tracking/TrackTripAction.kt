@@ -49,7 +49,8 @@ fun AppCompatActivity.toggleRouteTracking(route: TrackedRoute) {
             toast(getString(R.string.trip_tracking_notifications_disabled), Toast.LENGTH_LONG)
         }
 
-        TripTrackingController.Refusal.SERVICE_REFUSED ->
+        TripTrackingController.Refusal.SERVICE_REFUSED,
+        TripTrackingController.Refusal.INACTIVE_DEPLOYMENT ->
             toast(getString(R.string.trip_tracking_unavailable))
 
         null -> toast(getString(R.string.trip_tracking_started, route.routeName))

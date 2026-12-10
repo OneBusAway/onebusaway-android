@@ -81,7 +81,7 @@
     ]
   },
   {
-    "featureType": "road",
+    "featureType": "road.local",
     "elementType": "labels.text.fill",
     "stylers": [
       {
@@ -180,17 +180,16 @@
     ]
   },
   {
-    "_comment": "Freeways use the same color palette as normal roads but are more contrasty, done as per user feedback",
+    "_comment": "Freeways and their ramps (road.highway covers road.highway.controlled_access too) in the street palette: the arterial fill and the shared street casing, so they read as streets, as in light_map.json. Default width, slightly heavier than streets, and their route badges (below) are what pick them out. Appended so it overrides the road.highway colours set earlier in this file.",
     "featureType": "road.highway",
     "elementType": "geometry.fill",
     "stylers": [
       {
-        "color": "#637287"
+        "color": "#677890"
       }
     ]
   },
   {
-    "_comment": "For contrast",
     "featureType": "road.highway",
     "elementType": "geometry.stroke",
     "stylers": [
@@ -200,6 +199,7 @@
     ]
   },
   {
+    "_comment": "Freeway names and route-number badges, simplified. No text colour here, and the street label colours are set per street type rather than on road, so the badges keep the basemap's own colours: black on the white state-route oval, white on the blue Interstate shield. One colour cannot read on both.",
     "featureType": "road.highway",
     "elementType": "labels",
     "stylers": [

@@ -9,24 +9,49 @@
     ]
   },
   {
-    "_comment": "Relative stylers invert the basemap instead of painting a flat hex colour over all geometry, preserving native building-to-ground contrast across zoom levels.",
-    "featureType": "all",
+    "_comment": "Borders, natural ground and POI areas get the flat land colour. They are listed by type rather than as all, because a colour on a parent would also flatten landscape.man_made below.",
+    "featureType": "administrative",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#242f3e"
+      }
+    ]
+  },
+  {
+    "featureType": "landscape.natural",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#242f3e"
+      }
+    ]
+  },
+  {
+    "featureType": "poi",
+    "elementType": "geometry",
+    "stylers": [
+      {
+        "color": "#242f3e"
+      }
+    ]
+  },
+  {
+    "_comment": "Built-up land and buildings are one feature type, so a flat colour can't tell them apart. Inverting Google's own shading keeps buildings distinct from their blocks at every zoom; it is limited to this type, with the hue set to the land colour and saturation cut, because inverting everything brings back strong green and brown tints.",
+    "featureType": "landscape.man_made",
     "elementType": "geometry",
     "stylers": [
       {
         "invert_lightness": true
       },
       {
-        "hue": "#162640"
+        "hue": "#242f3e"
       },
       {
-        "saturation": 0
+        "saturation": -50
       },
       {
-        "lightness": 0
-      },
-      {
-        "gamma": 1
+        "lightness": 12
       }
     ]
   },
@@ -36,26 +61,6 @@
     "stylers": [
       {
         "lightness": -80
-      }
-    ]
-  },
-  {
-    "_comment": "Preserve natural greenery, forests, and nature reserves with a subtle dark green tint instead of the base blue invert",
-    "featureType": "landscape.natural",
-    "elementType": "geometry",
-    "stylers": [
-      {
-        "color": "#1e2c26",
-        "lightness": -10
-      }
-    ]
-  },
-  {
-    "featureType": "landscape.natural.terrain",
-    "elementType": "geometry",
-    "stylers": [
-      {
-        "color": "#1c2e28"
       }
     ]
   },
@@ -201,7 +206,7 @@
     "elementType": "geometry",
     "stylers": [
       {
-        "color": "#000d2a"
+        "color": "#17263c"
       }
     ]
   },

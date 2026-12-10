@@ -72,25 +72,8 @@
     ]
   },
   {
+    "_comment": "Streets and freeways at 3.0:1 against the land; local streets a step dimmer at 2.2:1.",
     "featureType": "road",
-    "elementType": "geometry.fill",
-    "stylers": [
-      {
-        "color": "#4b5a6f"
-      }
-    ]
-  },
-  {
-    "featureType": "road.local",
-    "elementType": "labels.text.fill",
-    "stylers": [
-      {
-        "color": "#9ca5b3"
-      }
-    ]
-  },
-  {
-    "featureType": "road.arterial",
     "elementType": "geometry.fill",
     "stylers": [
       {
@@ -99,7 +82,7 @@
     ]
   },
   {
-    "featureType": "road.arterial",
+    "featureType": "road",
     "elementType": "geometry.stroke",
     "stylers": [
       {
@@ -108,7 +91,7 @@
     ]
   },
   {
-    "featureType": "road.arterial",
+    "featureType": "road",
     "elementType": "labels.text.fill",
     "stylers": [
       {
@@ -127,10 +110,29 @@
   },
   {
     "featureType": "road.local",
-    "elementType": "geometry.stroke",
+    "elementType": "labels.text.fill",
     "stylers": [
       {
-        "color": "#364559"
+        "color": "#9ca5b3"
+      }
+    ]
+  },
+  {
+    "_comment": "Freeway route badges. Their numerals would otherwise take the road label grey above, unreadable on the white state-route oval; black reads on both that and the blue Interstate shield. It also colours the few freeway names drawn off a badge.",
+    "featureType": "road.highway",
+    "elementType": "labels",
+    "stylers": [
+      {
+        "visibility": "simplified"
+      }
+    ]
+  },
+  {
+    "featureType": "road.highway",
+    "elementType": "labels.text.fill",
+    "stylers": [
+      {
+        "color": "#000000"
       }
     ]
   },
@@ -185,35 +187,6 @@
     "stylers": [
       {
         "lightness": -20
-      }
-    ]
-  },
-  {
-    "_comment": "Freeways and their ramps (road.highway covers road.highway.controlled_access too) in the street palette: the arterial fill and the shared street casing, so they read as streets, as in light_map.json. Default width, slightly heavier than streets, and their route badges (below) are what pick them out. Appended so it overrides the road.highway colours set earlier in this file.",
-    "featureType": "road.highway",
-    "elementType": "geometry.fill",
-    "stylers": [
-      {
-        "color": "#677890"
-      }
-    ]
-  },
-  {
-    "featureType": "road.highway",
-    "elementType": "geometry.stroke",
-    "stylers": [
-      {
-        "color": "#364559"
-      }
-    ]
-  },
-  {
-    "_comment": "Freeway names and route-number badges, simplified. No text colour here, and the street label colours are set per street type rather than on road, so the badges keep the basemap's own colours: black on the white state-route oval, white on the blue Interstate shield. One colour cannot read on both.",
-    "featureType": "road.highway",
-    "elementType": "labels",
-    "stylers": [
-      {
-        "visibility": "simplified"
       }
     ]
   }

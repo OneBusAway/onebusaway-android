@@ -675,6 +675,9 @@
     <!-- Remove rt_infrastructure_problem and use rt_stop_problem -->
     <string name="rt_infrastructure_problem">Reportar un Problema de Parada</string>
     <string name="rt_customer_service">Contactar al Servicio de Atención al Cliente</string>
+    <string name="rt_customer_service_email_agency">Enviar correo a %1$s</string>
+    <string name="rt_customer_service_website_agency">Abrir el sitio web de %1$s</string>
+    <string name="rt_customer_service_call_agency">Llamar a %1$s</string>
     <string name="rt_stop_problem">Reportar un Problema de Parada</string>
     <string name="rt_arrival_problem">Reportar un Problema de Tiempo de Llegada</string>
     <string name="rt_infrastructure_problem_title">Reportar un Problema</string>

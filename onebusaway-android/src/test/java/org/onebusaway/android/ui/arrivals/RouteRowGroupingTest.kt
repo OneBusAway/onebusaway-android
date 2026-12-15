@@ -352,6 +352,58 @@ class RouteRowGroupingTest {
     }
 
     @Test
+    fun grouping_separatesDifferentHeadsignsWithinSameDirectionId() {
+        val arrivals = listOf(
+            previewArrival("Blue", "America Plaza", -4, routeId = "MTS_510", directionId = 1),
+            previewArrival("Blue", "UTC", -4, routeId = "MTS_510", directionId = 1),
+            previewArrival("Blue", "America Plaza", 8, routeId = "MTS_510", directionId = 1),
+            previewArrival("Blue", "UTC", 11, routeId = "MTS_510", directionId = 1)
+        )
+
+        val groups = groupArrivalsByRouteDirection(arrivals) { "MTS" }
+
+        assertEquals(listOf("America Plaza", "UTC"), groups.map { it.headsign })
+        assertEquals(listOf(-4L, 8L), groups[0].trips.map { it.eta })
+        assertEquals(listOf(-4L, 11L), groups[1].trips.map { it.eta })
+    }
+
+    @Test
+    fun grouping_normalizesBlankAndNullHeadsignsWithDirectionId() {
+        assertEquals(routeRowKey("11", 1, null), routeRowKey("11", 1, "   "))
+
+        val arrivals = listOf(
+            previewArrival("11", "", 2, routeId = "11", directionId = 1),
+            previewArrival("11", "   ", 6, routeId = "11", directionId = 1)
+        )
+
+        val groups = groupArrivalsByRouteDirection(arrivals) { "Metro" }
+
+        assertEquals(1, groups.size)
+        assertEquals(listOf(2L, 6L), groups.single().trips.map { it.eta })
+    }
+
+    @Test
+    fun selectedRow_matchesHeadsignWhenSameDirectionIdHasMultipleDestinations() {
+        val groups = listOf(
+            RouteRowGroup(listOf(previewArrival("Blue", "America Plaza", -4, routeId = "MTS_510", directionId = 1))),
+            RouteRowGroup(listOf(previewArrival("Blue", "UTC", 11, routeId = "MTS_510", directionId = 1)))
+        )
+
+        assertEquals(
+            routeRowKey("MTS_510", 1, "UTC"),
+            resolveSelectedRouteGroupKey(groups, routeRowKey("MTS_510", 1, "UTC"), "MTS_510")
+        )
+        assertEquals(
+            routeRowKey("MTS_510", 1, "UTC"),
+            resolveSelectedRouteGroupKey(groups, routeRowKey("MTS_510", "UTC"), "MTS_510")
+        )
+        assertEquals(
+            null,
+            resolveSelectedRouteGroupKey(groups, routeRowKey("MTS_510", 1, "Unknown Terminus"), "MTS_510")
+        )
+    }
+
+    @Test
     fun noActiveSelection_returnsOriginalOrderingInstance() {
         val groups = listOf(
             RouteRowGroup(listOf(previewArrival("A", "North", etaMinutes = 2, routeId = "A"))),

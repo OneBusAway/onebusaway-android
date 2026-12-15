@@ -15,6 +15,7 @@
  */
 package org.onebusaway.android.ui.report.customerservice
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,14 +100,29 @@ private fun AgencyContactRow(
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f)
             )
+            // Each button's accessible name says the action and the agency (#2433). A row can hold three
+            // buttons and the list holds many rows, so a bare "Email" would be heard once per agency
+            // with nothing to tell them apart.
             if (agency.email != null) {
-                ContactIconButton(R.drawable.ic_customer_service_email, onClick = { onEmail(agency) })
+                ContactIconButton(
+                    iconRes = R.drawable.ic_customer_service_email,
+                    label = stringResource(R.string.rt_customer_service_email_agency, agency.name),
+                    onClick = { onEmail(agency) }
+                )
             }
             if (agency.url != null) {
-                ContactIconButton(R.drawable.ic_customer_service_web, onClick = { onWeb(agency) })
+                ContactIconButton(
+                    iconRes = R.drawable.ic_customer_service_web,
+                    label = stringResource(R.string.rt_customer_service_website_agency, agency.name),
+                    onClick = { onWeb(agency) }
+                )
             }
             if (agency.phone != null) {
-                ContactIconButton(R.drawable.ic_customer_service_phone, onClick = { onPhone(agency) })
+                ContactIconButton(
+                    iconRes = R.drawable.ic_customer_service_phone,
+                    label = stringResource(R.string.rt_customer_service_call_agency, agency.name),
+                    onClick = { onPhone(agency) }
+                )
             }
         }
         HorizontalDivider()
@@ -114,11 +130,11 @@ private fun AgencyContactRow(
 }
 
 @Composable
-private fun ContactIconButton(iconRes: Int, onClick: () -> Unit) {
+private fun ContactIconButton(@DrawableRes iconRes: Int, label: String, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(iconRes),
-            contentDescription = null,
+            contentDescription = label,
             tint = MaterialTheme.colorScheme.primary
         )
     }

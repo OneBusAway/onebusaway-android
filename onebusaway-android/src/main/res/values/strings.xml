@@ -850,6 +850,10 @@
     <!-- Remove rt_infrastructure_problem and use rt_stop_problem -->
     <string name="rt_infrastructure_problem">Report a Stop Problem</string>
     <string name="rt_customer_service">Contact Customer Service</string>
+    <!-- Accessible names of the contact buttons on the customer service screen; %1$s is the agency's name -->
+    <string name="rt_customer_service_email_agency">Email %1$s</string>
+    <string name="rt_customer_service_website_agency">Open %1$s website</string>
+    <string name="rt_customer_service_call_agency">Call %1$s</string>
     <string name="rt_stop_problem">Report a Stop Problem</string>
     <string name="rt_arrival_problem">Report an Arrival Time Problem</string>
     <string name="rt_infrastructure_problem_title">Report a Problem</string>

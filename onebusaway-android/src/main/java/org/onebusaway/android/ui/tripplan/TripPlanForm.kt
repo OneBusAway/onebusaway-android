@@ -126,7 +126,15 @@ private val ICON_BUTTON_SIZE = 48.dp
 private val ACTION_BAR_HEIGHT = ICON_BUTTON_SIZE
 
 /** [SegmentButton]'s own horizontal padding, held apart because [ACTION_BAR_START_INSET] subtracts it. */
-private val SEGMENT_TEXT_INSET = 6.dp
+private val SEGMENT_TEXT_INSET = 4.dp
+
+/**
+ * Trailing padding of [SegmentButton], narrower than [SEGMENT_TEXT_INSET] because the 16dp
+ * dropdown chevron already carries optical inset on its right edge — visually balancing the
+ * `"·"` separator while giving the action bar's pinned date label room not to ellipsize
+ * beside four 48dp icon buttons (#2491).
+ */
+private val SEGMENT_TRAILING_INSET = 2.dp
 
 /**
  * Where the action bar's content starts, now that the bar carries no leading glyph of its own (#2135).
@@ -1018,10 +1026,9 @@ private fun SegmentButton(
             // The value is the label, so TalkBack reads it as-is; the click label supplies the verb the
             // bare text can't ("Depart" alone doesn't say it's changeable).
             .clickable(onClickLabel = stringResource(R.string.trip_plan_change_when), onClick = onClick)
-            .padding(horizontal = SEGMENT_TEXT_INSET)
+            .padding(start = SEGMENT_TEXT_INSET, end = SEGMENT_TRAILING_INSET)
             .testTag(testTag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f, fill = false)) {
             Text(

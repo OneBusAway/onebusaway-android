@@ -132,6 +132,15 @@ class HelpViewModel @Inject constructor(
         if (next == null && !state.revisitingLayout && !maybeAutoShowWhatsNew()) maybeShowTutorialOptOut()
     }
 
+    /** Dismiss the active migration/layout page: revisiting from Help closes the sequence without saving; startup advances past the skipped page. */
+    fun dismissMigration() {
+        if (_state.value.revisitingLayout) {
+            _state.update { it.copy(dialog = HelpDialog.None, migrationPages = emptyList(), revisitingLayout = false) }
+        } else {
+            finishMigrationPage()
+        }
+    }
+
     /**
      * "Choose Your Layout" from the Help menu: walk both layout pages again, whatever is saved. The
      * upgrade sequence shows a page only while its choice is unsaved, so a rider who dismissed it,

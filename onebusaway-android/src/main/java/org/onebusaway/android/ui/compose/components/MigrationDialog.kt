@@ -57,7 +57,7 @@ internal fun MigrationDialog(
 ) {
     val pageDescription = stringResource(R.string.migration_page, page, pageCount)
     AlertDialog(
-        onDismissRequest = onBack ?: onDismiss,
+        onDismissRequest = onDismiss,
         title = { Text(title) },
         text = content,
         confirmButton = {

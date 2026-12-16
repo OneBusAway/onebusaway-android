@@ -265,6 +265,74 @@ class HelpViewModelTest {
     }
 
     @Test
+    fun `dismissMigration closes choose your layout from page 1 without saving or follow-up`() {
+        val prefs = FakePreferencesRepository().apply {
+            setString(SearchResultMode.PREFERENCE_KEY, "lists")
+            setString(ArrivalDisplayMode.PREFERENCE_KEY, "time")
+            setInt("whatsNewVer", 0)
+        }
+        val vm = viewModel(prefs)
+        vm.showLayoutChoices()
+        assertEquals(HelpDialog.SearchWorkflow, vm.state.value.dialog)
+        vm.dismissMigration()
+        assertEquals(HelpDialog.None, vm.state.value.dialog)
+        assertFalse(vm.state.value.revisitingLayout)
+        assertTrue(vm.state.value.migrationPages.isEmpty())
+        assertEquals(SearchResultMode.LISTS, prefs.searchResultMode())
+        assertEquals(ArrivalDisplayMode.TIME, prefs.arrivalDisplayDefault())
+        assertEquals(0, prefs.getInt("whatsNewVer", 0))
+        assertTrue(prefs.getBoolean(TutorialPrefs.TUTORIAL_OPT_OUT_DIALOG, true))
+        // Emulating HelpFeature's LaunchedEffect calling maybeShowStartup() once dialog returns to None:
+        vm.maybeShowStartup()
+        assertEquals(HelpDialog.None, vm.state.value.dialog)
+        // Next launch still offers any owed startup prompts:
+        val nextLaunch = viewModel(prefs)
+        nextLaunch.maybeShowStartup()
+        assertEquals(HelpDialog.WhatsNew, nextLaunch.state.value.dialog)
+    }
+
+    @Test
+    fun `dismissMigration closes choose your layout from page 2 without saving arrival choice`() {
+        val prefs = FakePreferencesRepository().apply {
+            setString(SearchResultMode.PREFERENCE_KEY, "lists")
+            setString(ArrivalDisplayMode.PREFERENCE_KEY, "time")
+            setInt("whatsNewVer", 0)
+        }
+        val vm = viewModel(prefs)
+        vm.showLayoutChoices()
+        vm.chooseSearchResultMode(SearchResultMode.MAP)
+        assertEquals(HelpDialog.ArrivalDisplay, vm.state.value.dialog)
+        vm.dismissMigration()
+        assertEquals(HelpDialog.None, vm.state.value.dialog)
+        assertFalse(vm.state.value.revisitingLayout)
+        assertTrue(vm.state.value.migrationPages.isEmpty())
+        assertEquals(ArrivalDisplayMode.TIME, prefs.arrivalDisplayDefault())
+        assertEquals(0, prefs.getInt("whatsNewVer", 0))
+        assertTrue(prefs.getBoolean(TutorialPrefs.TUTORIAL_OPT_OUT_DIALOG, true))
+        vm.maybeShowStartup()
+        assertEquals(HelpDialog.None, vm.state.value.dialog)
+    }
+
+    @Test
+    fun `dismissMigration on startup upgrade skips without looping and leaves choices owed`() {
+        val prefs = FakePreferencesRepository().apply { setInt("whatsNewVer", 1) }
+        val vm = viewModel(prefs)
+        vm.maybeShowStartup()
+        assertEquals(HelpDialog.SearchWorkflow, vm.state.value.dialog)
+        vm.dismissMigration()
+        assertEquals(HelpDialog.ArrivalDisplay, vm.state.value.dialog)
+        assertEquals(null, prefs.getString(SearchResultMode.PREFERENCE_KEY, null))
+        vm.dismissMigration()
+        assertEquals(HelpDialog.WhatsNew, vm.state.value.dialog)
+        assertEquals(null, prefs.getString(ArrivalDisplayMode.PREFERENCE_KEY, null))
+
+        val nextLaunch = viewModel(prefs)
+        nextLaunch.maybeShowStartup()
+        assertEquals(listOf(HelpDialog.SearchWorkflow, HelpDialog.ArrivalDisplay), nextLaunch.state.value.migrationPages)
+        assertEquals(HelpDialog.SearchWorkflow, nextLaunch.state.value.dialog)
+    }
+
+    @Test
     fun `pages start on the saved choice and otherwise on the classic layout`() {
         val unsaved = viewModel(FakePreferencesRepository())
         assertEquals(SearchResultMode.LISTS, unsaved.searchWorkflowStart())

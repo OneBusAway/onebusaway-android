@@ -282,6 +282,13 @@ class HelpViewModelTest {
         assertEquals(ArrivalDisplayMode.TIME, prefs.arrivalDisplayDefault())
         assertEquals(0, prefs.getInt("whatsNewVer", 0))
         assertTrue(prefs.getBoolean(TutorialPrefs.TUTORIAL_OPT_OUT_DIALOG, true))
+        // Emulating HelpFeature's LaunchedEffect calling maybeShowStartup() once dialog returns to None:
+        vm.maybeShowStartup()
+        assertEquals(HelpDialog.None, vm.state.value.dialog)
+        // Next launch still offers any owed startup prompts:
+        val nextLaunch = viewModel(prefs)
+        nextLaunch.maybeShowStartup()
+        assertEquals(HelpDialog.WhatsNew, nextLaunch.state.value.dialog)
     }
 
     @Test
@@ -302,6 +309,8 @@ class HelpViewModelTest {
         assertEquals(ArrivalDisplayMode.TIME, prefs.arrivalDisplayDefault())
         assertEquals(0, prefs.getInt("whatsNewVer", 0))
         assertTrue(prefs.getBoolean(TutorialPrefs.TUTORIAL_OPT_OUT_DIALOG, true))
+        vm.maybeShowStartup()
+        assertEquals(HelpDialog.None, vm.state.value.dialog)
     }
 
     @Test

@@ -128,6 +128,7 @@ class HelpViewModel @Inject constructor(
         val index = state.migrationPages.indexOf(state.dialog)
         if (index < 0) return
         val next = state.migrationPages.getOrNull(index + 1)
+        if (next == null && state.revisitingLayout) startupPresented = true
         _state.update { it.copy(dialog = next ?: HelpDialog.None, revisitingLayout = next != null && it.revisitingLayout) }
         if (next == null && !state.revisitingLayout && !maybeAutoShowWhatsNew()) maybeShowTutorialOptOut()
     }
@@ -135,6 +136,8 @@ class HelpViewModel @Inject constructor(
     /** Dismiss the active migration/layout page: revisiting from Help closes the sequence without saving; startup advances past the skipped page. */
     fun dismissMigration() {
         if (_state.value.revisitingLayout) {
+            // Skip startup prompts for this launch so HelpFeature's LaunchedEffect doesn't open them when revisit closes.
+            startupPresented = true
             _state.update { it.copy(dialog = HelpDialog.None, migrationPages = emptyList(), revisitingLayout = false) }
         } else {
             finishMigrationPage()

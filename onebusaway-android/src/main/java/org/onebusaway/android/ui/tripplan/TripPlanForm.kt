@@ -117,13 +117,12 @@ private val CONNECTOR_GLYPH_CLEARANCE = 12.dp
 /**
  * Side of every icon button in the form, at both bands. Load-bearing beyond its own size: paired with
  * [TRAILING_GUTTER] it's what puts the reverse button in the same column as the action bar's buttons.
+ * Set to Android's 48dp minimum touch target so adjacent action-bar buttons and the reverse button
+ * directly above it never clip each other's hitboxes (#2491).
  */
-private val ICON_BUTTON_SIZE = 40.dp
+private val ICON_BUTTON_SIZE = 48.dp
 
-/**
- * Height of the action bar — snug around its icon buttons, which keep a full 48dp touch target
- * regardless, because Material expands it beyond their bounds.
- */
+/** Height of the action bar — matched to its 48dp icon buttons (#2491). */
 private val ACTION_BAR_HEIGHT = ICON_BUTTON_SIZE
 
 /** [SegmentButton]'s own horizontal padding, held apart because [ACTION_BAR_START_INSET] subtracts it. */
@@ -143,8 +142,11 @@ private val ACTION_BAR_START_INSET = CONTENT_KEYLINE - SEGMENT_TEXT_INSET
  * Gap between the card's trailing edge and the icon buttons against it. The trailing counterpart of
  * [RAIL_WIDTH], and shared by both bands for the same reason: so their buttons line up in one column.
  * Applied through [formBand] rather than by hand, so there is one gutter and not two that agree.
+ * Zero because each 48dp [IconButton] already carries 12dp of built-in padding around its 24dp
+ * glyph, placing the glyph 12dp from the card edge while reclaiming 4dp for the action bar's label
+ * (#2491).
  */
-private val TRAILING_GUTTER = 4.dp
+private val TRAILING_GUTTER = 0.dp
 
 /** Clear space between the endpoint rows' content and the close/reverse buttons beside them. */
 private val TRAILING_BUTTON_CLEARANCE = 4.dp
@@ -246,7 +248,7 @@ val TripEndpointSlot.tagPrefix: String
  * well. It's the reason the endpoint rows carry no per-field chrome: everything acting on the trip's
  * *terms* lives on one line, and nothing acts on a single endpoint (see [EndpointRow]). The one action
  * on the endpoints themselves — reverse — sits beside the pair, in a trailing column it shares with
- * close. The card measures 146dp against the old layout's 216dp.
+ * close. The card measures 154dp against the old layout's 216dp.
  *
  * Stateless and driven by [TripPlanFormState]; the date/time/current-location actions are platform
  * interactions launched by the host.
@@ -1010,8 +1012,9 @@ private fun SegmentButton(
 ) {
     Row(
         modifier = modifier
-            // A minimum, not a fixed height: a two-line label grows the button rather than clipping.
-            .heightIn(min = 32.dp)
+            // A minimum of the action bar's 48dp touch target, not a fixed height: a two-line label
+            // grows the button rather than clipping.
+            .heightIn(min = ACTION_BAR_HEIGHT)
             // The value is the label, so TalkBack reads it as-is; the click label supplies the verb the
             // bare text can't ("Depart" alone doesn't say it's changeable).
             .clickable(onClickLabel = stringResource(R.string.trip_plan_change_when), onClick = onClick)

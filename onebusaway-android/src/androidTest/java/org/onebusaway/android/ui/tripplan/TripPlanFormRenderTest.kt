@@ -43,6 +43,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import kotlin.math.absoluteValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,7 +57,7 @@ import org.onebusaway.android.ui.compose.theme.ObaTheme
 
 /**
  * On-device checks on the compact directions form (#2094). The point of that redesign was a specific
- * vertical budget — two 48dp endpoint rows over one 40dp action bar, 146dp in total, down from 216dp —
+ * vertical budget — two 48dp endpoint rows over one 48dp action bar, 154dp in total, down from 216dp —
  * and a height claim is exactly the kind of thing that rots silently as the composable is edited, so
  * it's asserted here at real density rather than left in a commit message.
  *
@@ -87,13 +88,60 @@ class TripPlanFormRenderTest {
 
         val height = composeRule.onNodeWithTag(FORM).getUnclippedBoundsInRoot().height
 
-        // 4 + 48 + 1 + 48 + 1 + 40 + 4. Each of those seven bands is rounded to whole pixels
+        // 4 + 48 + 1 + 48 + 1 + 48 + 4. Each of those seven bands is rounded to whole pixels
         // independently, so the total can drift by up to seven half-pixels — expressed in dp, since
         // that is what drifts. Nothing wider: this test exists to hold the budget, not to wave at it.
         val allowance = with(composeRule.density) { (7 * 0.5f).toDp() }
         assertTrue(
-            "expected the resting form to measure 146dp (±$allowance), but it was $height",
-            (height - 146.dp).value.absoluteValue <= allowance.value
+            "expected the resting form to measure 154dp (±$allowance), but it was $height",
+            (height - 154.dp).value.absoluteValue <= allowance.value
+        )
+    }
+
+    @Test
+    fun everyFormIconButtonMeetsMinimumTouchTargetWithoutOverlap() {
+        renderForm(plannedState, fullCardWidth = true)
+
+        val minTarget = 48.dp - with(composeRule.density) { 0.5f.toDp() }
+        val buttons = listOf(
+            TripPlanTestTags.CLOSE,
+            TripPlanTestTags.REVERSE,
+            TripPlanTestTags.VEHICLE_MODE,
+            TripPlanTestTags.STREET_MODE,
+            TripPlanTestTags.REFRESH,
+            TripPlanTestTags.ADVANCED_SETTINGS
+        )
+        buttons.forEach { tag ->
+            val b = bounds(tag)
+            assertTrue(
+                "$tag should be at least 48x48dp, but was ${b.width}x${b.height}",
+                b.width >= minTarget && b.height >= minTarget
+            )
+        }
+
+        val actionBarRow = listOf(
+            TripPlanTestTags.VEHICLE_MODE,
+            TripPlanTestTags.STREET_MODE,
+            TripPlanTestTags.REFRESH,
+            TripPlanTestTags.ADVANCED_SETTINGS
+        ).map { it to bounds(it) }
+        actionBarRow.zipWithNext { (leftTag, leftBounds), (rightTag, rightBounds) ->
+            assertTrue(
+                "$leftTag (${leftBounds.right}) overlaps $rightTag (${rightBounds.left})",
+                rightBounds.left >= leftBounds.right
+            )
+        }
+
+        val close = bounds(TripPlanTestTags.CLOSE)
+        val reverse = bounds(TripPlanTestTags.REVERSE)
+        val settings = bounds(TripPlanTestTags.ADVANCED_SETTINGS)
+        assertTrue(
+            "close (${close.bottom}) overlaps reverse (${reverse.top})",
+            reverse.top >= close.bottom
+        )
+        assertTrue(
+            "reverse (${reverse.bottom}) overlaps settings (${settings.top})",
+            settings.top >= reverse.bottom
         )
     }
 

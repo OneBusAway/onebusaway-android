@@ -16,11 +16,14 @@
 package org.onebusaway.android.ui.arrivals.dialogs
 
 import android.content.Intent
+import android.graphics.Typeface
 import android.text.Html
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.method.LinkMovementMethod
 import android.text.style.ClickableSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.text.util.Linkify
 import android.view.View
 import android.widget.TextView
@@ -59,7 +62,6 @@ fun showSituationDialog(
     showUndoSnackbar: (visuals: UndoSnackbarVisuals, onAction: (() -> Unit)?) -> Unit
 ) {
     val dialog = MaterialAlertDialogBuilder(activity)
-        .setTitle(alert.summary)
         .setMessage(buildMessage(activity, alert))
         .setPositiveButton(R.string.hide) { d, _ ->
             onHide()
@@ -86,27 +88,50 @@ fun showSituationDialog(
         }
         .show()
 
-    // Make the description's links (both linkified URLs and "More details") tappable
-    dialog.findViewById<TextView>(android.R.id.message)?.movementMethod =
-        LinkMovementMethod.getInstance()
+    // Allow selecting/copying the alert text while keeping linkified URLs and "More details" tappable.
+    // setTextIsSelectable(true) resets movementMethod to ArrowKeyMovementMethod, so set LinkMovementMethod after.
+    dialog.findViewById<TextView>(android.R.id.message)?.apply {
+        setTextIsSelectable(true)
+        movementMethod = LinkMovementMethod.getInstance()
+    }
 
     onMarkRead()
 }
 
 /**
- * The dialog body: the alert description (HTML rendered, bare URLs/phones/emails linkified, like
- * the legacy autoLink TextView) plus a "More details" link when the situation has a URL.
+ * The dialog body: the full alert summary (bold, inside the scrollable body so long headlines are
+ * never truncated by DialogTitle), the alert description (HTML rendered, bare URLs/phones/emails
+ * linkified, omitted when empty or identical to the summary), and a "More details" link when the
+ * situation has a URL.
  */
 private fun buildMessage(activity: AppCompatActivity, alert: AlertDetails): CharSequence {
-    val description = alert.description.orEmpty()
-    val message = SpannableStringBuilder(
-        if (description.isNotEmpty()) {
-            @Suppress("DEPRECATION")
-            Html.fromHtml(description.replace(Regex("\\r\\n|\\r|\\n"), "<br>"))
-        } else {
-            activity.getString(R.string.no_description_available)
-        }
-    )
+    val summary = alert.summary?.trim().orEmpty()
+    val rawDescription = alert.description?.trim().orEmpty()
+
+    @Suppress("DEPRECATION")
+    val parsedDescription = if (rawDescription.isNotEmpty()) {
+        Html.fromHtml(rawDescription.replace(Regex("\\r\\n|\\r|\\n"), "<br>"))
+    } else {
+        null
+    }
+    val descriptionText = parsedDescription?.toString()?.trim().orEmpty()
+    val hasDistinctDescription =
+        descriptionText.isNotEmpty() && !descriptionText.equals(summary, ignoreCase = true)
+
+    val message = SpannableStringBuilder()
+    if (summary.isNotEmpty()) {
+        val summaryStart = message.length
+        message.append(summary)
+        message.setSpan(StyleSpan(Typeface.BOLD), summaryStart, message.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        message.setSpan(RelativeSizeSpan(1.15f), summaryStart, message.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    if (hasDistinctDescription && parsedDescription != null) {
+        if (message.isNotEmpty()) message.append("\n\n")
+        message.append(parsedDescription)
+    } else if (message.isEmpty()) {
+        message.append(activity.getString(R.string.no_description_available))
+    }
+
     @Suppress("DEPRECATION")
     Linkify.addLinks(message, Linkify.ALL)
 

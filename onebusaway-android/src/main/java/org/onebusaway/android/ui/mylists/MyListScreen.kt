@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +63,7 @@ import org.onebusaway.android.ui.compose.components.LineBadge
 import org.onebusaway.android.ui.compose.components.LoadingContent
 import org.onebusaway.android.ui.compose.components.StopNameText
 import org.onebusaway.android.ui.compose.theme.ObaTheme
+import org.onebusaway.android.util.DisplayFormat
 
 /** A labelled action in a row's overflow (⋮) menu. */
 data class RowAction(val label: String, val onClick: () -> Unit)
@@ -164,8 +166,8 @@ fun StopRow(
     }
 }
 
-/** The starred-stops live arrivals: a spinner while loading, then a scrollable row of badges (hidden
- *  when there are none). Null means this list doesn't show arrivals (e.g. recents). [onStopClick] is
+/** Starred-stop arrivals with refresh status. Null means this list does not show arrivals.
+ *  [onStopClick] is
  *  the enclosing row's tap, which a trackable badge has to re-offer (see [ArrivalBadgeChip]). */
 @Composable
 private fun ArrivalsRow(
@@ -179,7 +181,17 @@ private fun ArrivalsRow(
             modifier = Modifier.padding(top = 6.dp).size(16.dp),
             strokeWidth = 2.dp
         )
-        is StopArrivals.Loaded -> if (arrivals.badges.isNotEmpty()) {
+        StopArrivals.Error -> Text(stringResource(R.string.starred_arrivals_refresh_failed))
+        is StopArrivals.Loaded -> Column {
+            arrivals.updatedAt?.let { updatedAt ->
+                Text(
+                    stringResource(
+                        if (arrivals.isStale) R.string.starred_arrivals_stale else R.string.starred_arrivals_updated,
+                        DisplayFormat.formatTime(LocalContext.current, updatedAt.epochMs)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             Row(
                 Modifier
                     .padding(top = 6.dp)

@@ -67,7 +67,6 @@ class StarredArrivalsStatusTest {
         composeRule.onNodeWithText(staleLabel).assertIsDisplayed()
         composeRule.onNodeWithText(freshLabel).assertDoesNotExist()
         composeRule.onNodeWithText(badgeText).assertIsDisplayed()
-
         composeRule.runOnIdle { arrivals.value = StopArrivals.Error }
         composeRule.onNodeWithText(errorLabel).assertIsDisplayed()
         composeRule.onNodeWithText(staleLabel).assertDoesNotExist()

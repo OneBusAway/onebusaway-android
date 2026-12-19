@@ -47,4 +47,19 @@ class HomeStartDestinationTest {
         prefs.rememberHomeSection(NavRoutes.HOME)
         assertEquals(NavRoutes.HOME, prefs.homeStartDestination())
     }
+
+    @Test
+    fun `choosing Map resets any remembered list route to HOME`() {
+        val prefs = FakePreferencesRepository()
+        listOf(
+            NavRoutes.HOME_STARRED_STOPS,
+            NavRoutes.HOME_STARRED_ROUTES,
+            NavRoutes.MY_REMINDERS
+        ).forEach { listRoute ->
+            prefs.rememberHomeSection(listRoute)
+            assertEquals(listRoute, prefs.homeStartDestination())
+            prefs.rememberHomeSection(NavRoutes.HOME)
+            assertEquals(NavRoutes.HOME, prefs.homeStartDestination())
+        }
+    }
 }

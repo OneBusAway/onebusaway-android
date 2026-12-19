@@ -24,6 +24,7 @@ import org.onebusaway.android.api.contract.RegionsWebService
 import org.onebusaway.android.api.contract.ReminderWebService
 import org.onebusaway.android.api.data.LocationSearchDataSource
 import org.onebusaway.android.api.data.StopArrivalsDataSource
+import org.onebusaway.android.api.net.ObaRateLimit
 
 /**
  * A Hilt [EntryPoint] that lets code which can't be constructor- or field-injected reach the shared
@@ -52,7 +53,12 @@ interface NetworkEntryPoint {
 
     fun stopArrivalsDataSource(): StopArrivalsDataSource
 
+    fun obaRateLimit(): ObaRateLimit
+
     companion object {
+        fun getRateLimit(context: Context): ObaRateLimit = EntryPointAccessors.fromApplication(context, NetworkEntryPoint::class.java)
+            .obaRateLimit()
+
         /** Resolves the shared [RegionsWebService] from any [context] (its application is used). */
         fun getRegions(context: Context): RegionsWebService = EntryPointAccessors.fromApplication(context, NetworkEntryPoint::class.java)
             .regionsWebService()

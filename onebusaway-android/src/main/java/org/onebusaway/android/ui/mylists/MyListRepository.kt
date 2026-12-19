@@ -25,12 +25,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -237,6 +235,7 @@ class StarredStopsRepository(private val context: Context) : MyListRepository<St
     private val region = RegionEntryPoint.get(context).region
     private val sort = MutableStateFlow(PreferenceUtils.getStopSortOrderFromPreferences(context))
     private val trackedKeys = TripTrackingEntryPoint.store(context).trackedKeys
+    private val rateLimit = NetworkEntryPoint.getRateLimit(context)
 
     override fun setSort(order: Int) {
         saveSortOrder(context, order, R.array.sort_stops, R.string.preference_key_default_stop_sort)
@@ -262,11 +261,18 @@ class StarredStopsRepository(private val context: Context) : MyListRepository<St
                 // The tracked set is combined in rather than baked into the poll so a Track from any
                 // surface re-labels these badges immediately, instead of waiting out the 60s cycle.
                 combine(
-                    arrivalsPoll(context, stops),
+                    starredArrivalsPoll(rateLimitedFor = rateLimit::rateLimitedFor) { fetchArrivals(context, stops) },
                     trackedKeys
                 ) { byStop, tracked ->
                     stops.map { stop ->
-                        stop.copy(arrivals = StopArrivals.Loaded(byStop[stop.id].orEmpty().flagTracked(tracked)))
+                        val arrivals = byStop[stop.id] ?: StopArrivals.Loading
+                        stop.copy(
+                            arrivals = if (arrivals is StopArrivals.Loaded) {
+                                arrivals.copy(badges = arrivals.badges.flagTracked(tracked))
+                            } else {
+                                arrivals
+                            }
+                        )
                     }
                 }
                     .onStart { emit(stops) }
@@ -358,36 +364,25 @@ private fun ReminderRow.toReminderItem(context: Context): ReminderItem {
 
 // --- Starred-stops live arrivals -------------------------------------------------------------
 
-private const val ARRIVALS_REFRESH_MS = 60_000L
 private const val ARRIVALS_MINUTES_AFTER = 35
 private const val MAX_ARRIVALS_PER_STOP = 3
-
-/** Emits the per-stop arrival badges immediately, then re-emits every [ARRIVALS_REFRESH_MS]. Takes the
- *  whole [stops] rather than their ids: a badge the rider can track has to carry the stop's name and
- *  location into the notification, which is where the map focus behind a card tap comes from. */
-private fun arrivalsPoll(context: Context, stops: List<StopListItem>): Flow<Map<String, List<ArrivalBadge>>> = flow {
-    while (true) {
-        emit(fetchArrivals(context, stops))
-        delay(ARRIVALS_REFRESH_MS)
-    }
-}
 
 /** Fetches each stop's next arrivals concurrently (the blocking per-stop calls fan out on IO) so the
  *  refresh latency is the slowest single request, not their sum. */
 private suspend fun fetchArrivals(
     context: Context,
     stops: List<StopListItem>
-): Map<String, List<ArrivalBadge>> = coroutineScope {
+): Map<String, Result<List<ArrivalBadge>>> = coroutineScope {
     stops.map { stop -> async { stop.id to fetchStopBadges(context, stop) } }
         .awaitAll()
         .toMap()
 }
 
-/** One stop's badges. [convertArrivals] already sorts by ETA; a non-OK code/error yields no badges. */
+/** One stop's badges, preserving failures separately from an empty arrival list. */
 private suspend fun fetchStopBadges(
     context: Context,
     stop: StopListItem
-): List<ArrivalBadge> = runCatchingCancellable {
+): Result<List<ArrivalBadge>> = runCatchingCancellable {
     val snapshot = NetworkEntryPoint.getStopArrivals(context)
         .arrivals(stop.id, ARRIVALS_MINUTES_AFTER)
         .getOrThrow()
@@ -396,7 +391,7 @@ private suspend fun fetchStopBadges(
     convertArrivals(context, snapshot.arrivals, ServerTime(snapshot.currentTime), false)
         .take(MAX_ARRIVALS_PER_STOP)
         .map { it.toBadge(context, stop) }
-}.getOrDefault(emptyList())
+}
 
 /** Re-flags each badge against the live set of tracked route rows (#2166). */
 private fun List<ArrivalBadge>.flagTracked(tracked: Set<TrackedRouteKey>): List<ArrivalBadge> = map { badge ->

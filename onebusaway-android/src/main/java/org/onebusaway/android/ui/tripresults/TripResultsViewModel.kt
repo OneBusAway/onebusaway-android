@@ -19,6 +19,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,6 +53,7 @@ class TripResultsViewModel @Inject constructor(
     private var plan: List<TripItinerary>? = null
     private var seededGeneration: Long? = null
     private var selectedIndex: Int = 0
+    private var loadJob: Job? = null
 
     /**
      * Seeds a new plan, or applies an explicit resume's [resumeIndex] even to the plan already seeded.
@@ -93,22 +96,27 @@ class TripResultsViewModel @Inject constructor(
     }
 
     private fun load() {
-        viewModelScope.launch {
-            repository.summarize(plan.orEmpty()).fold(
+        val snapshotPlan = plan.orEmpty()
+        val snapshotIndex = selectedIndex
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            repository.summarize(snapshotPlan).fold(
                 onSuccess = { options ->
-                    val selected = currentItinerary()
+                    val selected = snapshotPlan.getOrNull(snapshotIndex)
                     val directions = selected
                         ?.let { repository.directionsFor(it).getOrDefault(emptyList()) }
                         .orEmpty()
+                    ensureActive()
                     _state.value = TripResultsUiState.Success(
                         options = options,
-                        selectedIndex = selectedIndex,
+                        selectedIndex = snapshotIndex,
                         // Each leg carries its own alerts (#2143), attached as the log is built, so an
                         // alert can't lag or outlive the leg it is drawn under.
                         directions = directions
                     )
                 },
                 onFailure = { error ->
+                    ensureActive()
                     _state.value = TripResultsUiState.Error(error.message.orEmpty())
                 }
             )

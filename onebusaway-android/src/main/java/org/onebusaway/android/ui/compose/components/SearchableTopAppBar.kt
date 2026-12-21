@@ -16,13 +16,20 @@
 package org.onebusaway.android.ui.compose.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
@@ -39,6 +46,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import org.onebusaway.android.R
 import org.onebusaway.android.ui.icons.AppIcons
 
@@ -51,13 +59,17 @@ fun SearchableTopAppBar(
     content: @Composable RowScope.() -> Unit = {}
 ) = SearchableTopAppBar(title = { Text(title) }, onBack = onBack, onSearch = onSearch, content = content)
 
-/** [SearchableTopAppBar] with a [title] of the caller's own, shown whenever the search field isn't. */
+/**
+ * A [subtitle] puts both lines below the actions, where even a narrow screen has room for the stop's
+ * direction. The slot can be empty while the stop loads without moving [title] between rows.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchableTopAppBar(
     title: @Composable () -> Unit,
     onBack: () -> Unit,
     onSearch: (String) -> Unit,
+    subtitle: (@Composable () -> Unit)? = null,
     content: @Composable RowScope.() -> Unit = {}
 ) {
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -65,40 +77,56 @@ fun SearchableTopAppBar(
     val focus = remember { FocusRequester() }
     BackHandler(enabled = searching) { searching = false }
     LaunchedEffect(searching) { if (searching) focus.requestFocus() }
-    TopAppBar(
-        title = {
-            if (searching) {
-                TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.focusRequester(focus),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        query.trim().takeIf { it.isNotEmpty() }?.let {
-                            searching = false
-                            onSearch(it)
-                        }
-                    })
-                )
-            } else {
-                title()
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-        navigationIcon = {
-            IconButton(onClick = { if (searching) searching = false else onBack() }) {
-                Icon(AppIcons.ArrowBack, stringResource(R.string.navigate_up))
-            }
-        },
-        actions = {
-            if (!searching) {
-                IconButton(onClick = { searching = true }) {
-                    Icon(AppIcons.Search, stringResource(R.string.my_search_title))
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    Column(Modifier.background(containerColor)) {
+        TopAppBar(
+            title = {
+                if (searching) {
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.search_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.focusRequester(focus),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = {
+                            query.trim().takeIf { it.isNotEmpty() }?.let {
+                                searching = false
+                                onSearch(it)
+                            }
+                        })
+                    )
+                } else if (subtitle == null) {
+                    title()
                 }
-                content()
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = containerColor),
+            navigationIcon = {
+                IconButton(onClick = { if (searching) searching = false else onBack() }) {
+                    Icon(AppIcons.ArrowBack, stringResource(R.string.navigate_up))
+                }
+            },
+            actions = {
+                if (!searching) {
+                    IconButton(onClick = { searching = true }) {
+                        Icon(AppIcons.Search, stringResource(R.string.my_search_title))
+                    }
+                    content()
+                }
+            }
+        )
+        if (!searching && subtitle != null) {
+            Column(
+                Modifier
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal))
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            ) {
+                ProvideTextStyle(MaterialTheme.typography.titleLarge, content = title)
+                ProvideTextStyle(
+                    MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                    content = subtitle
+                )
             }
         }
-    )
+    }
 }

@@ -84,8 +84,14 @@ class DonationViewModel @Inject constructor(
     /** "Maybe later" — carry out [choice], then hide the dialog and re-gate the card. */
     fun maybeLater(choice: DonationDismissChoice) {
         when (choice) {
-            DonationDismissChoice.REMIND_LATER -> manager.remindUserLater()
-            DonationDismissChoice.STOP_ASKING -> manager.dismissDonationRequests()
+            DonationDismissChoice.REMIND_LATER -> {
+                manager.remindUserLater()
+                manager.reportRemindLaterButtonPress()
+            }
+            DonationDismissChoice.STOP_ASKING -> {
+                manager.dismissDonationRequests()
+                manager.reportStopAskingButtonPress()
+            }
         }
         _state.update { it.copy(showDismissDialog = false, available = manager.shouldShowDonationUI()) }
     }

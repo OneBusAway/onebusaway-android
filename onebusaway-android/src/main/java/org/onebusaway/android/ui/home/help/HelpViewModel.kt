@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import org.onebusaway.android.BuildConfig
 import org.onebusaway.android.R
 import org.onebusaway.android.preferences.PreferencesRepository
 import org.onebusaway.android.region.RegionRepository
@@ -152,10 +151,9 @@ class HelpViewModel @Inject constructor(
 
     fun arrivalDisplayStart(): ArrivalDisplayMode = if (prefs.getString(ArrivalDisplayMode.PREFERENCE_KEY, null) == null) ArrivalDisplayMode.TIME else prefs.arrivalDisplayDefault()
 
-    // Keep the source across launches before What's New advances its marker, so deferring a
-    // choice neither loses upgrade eligibility nor opts a fresh install in.
+    // Layout eligibility comes from the original build code, independent of the release notes.
     private fun captureMigrationSource(): Int = prefs.getInt(LAYOUT_MIGRATION_SOURCE_VERSION, -1).takeUnless { it == -1 }
-        ?: prefs.getInt(WHATS_NEW_VER, 0).also { prefs.setInt(LAYOUT_MIGRATION_SOURCE_VERSION, it) }
+        ?: prefs.getInt(LEGACY_WHATS_NEW_VER, 0).also { prefs.setInt(LAYOUT_MIGRATION_SOURCE_VERSION, it) }
 
     fun showWhatsNew() = _state.update { it.copy(dialog = HelpDialog.WhatsNew) }
 
@@ -178,25 +176,30 @@ class HelpViewModel @Inject constructor(
         dismiss()
     }
 
-    /**
-     * Show "What's New" if a newer version was just installed; returns whether it was (the activity uses
-     * that to refresh the region-gated drawer items).
-     */
-    fun maybeAutoShowWhatsNew(): Boolean {
-        val newVer = BuildConfig.VERSION_CODE
-        if (prefs.getInt(WHATS_NEW_VER, 0) < newVer) {
-            showWhatsNew()
-            prefs.setInt(WHATS_NEW_VER, newVer)
-            return true
-        }
-        return false
+    /** Show each revision of the notes once. Returns true when the dialog opens. */
+    internal fun maybeAutoShowWhatsNew(notesVersion: Int = WHATS_NEW_NOTES_VERSION): Boolean {
+        val savedVersion = prefs.getInt(WHATS_NEW_NOTES_KEY, -1)
+        if (savedVersion >= notesVersion) return false
+
+        // A positive legacy build code counts as having seen only the original notes. Riders who
+        // skip the migration release must still see later revisions on their first upgrade.
+        val sawLegacyNotes = savedVersion == -1 && prefs.getInt(LEGACY_WHATS_NEW_VER, 0) > 0
+        prefs.setInt(WHATS_NEW_NOTES_KEY, notesVersion)
+        if (sawLegacyNotes && notesVersion == LEGACY_NOTES_VERSION) return false
+
+        showWhatsNew()
+        return true
     }
 
     companion object {
         /** Fallback Twitter/X URL when the current region defines none (ported from HomeActivity). */
         const val TWITTER_URL = "http://mobile.twitter.com/onebusaway"
 
-        private const val WHATS_NEW_VER = "whatsNewVer"
+        /** Increment when main_help_whatsnew changes. Keep the legacy baseline fixed. */
+        internal const val WHATS_NEW_NOTES_VERSION = 1
+        private const val LEGACY_NOTES_VERSION = 1
+        private const val WHATS_NEW_NOTES_KEY = "whatsNewNotesVersion"
+        private const val LEGACY_WHATS_NEW_VER = "whatsNewVer"
         private const val LAYOUT_MIGRATION_SOURCE_VERSION = "post_26_2_1_layout_migration_source_version"
     }
 }

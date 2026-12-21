@@ -32,18 +32,24 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.onebusaway.android.R
+import org.onebusaway.android.map.mapRouteLineColor
+import org.onebusaway.android.ui.compose.components.LineBadge
+import org.onebusaway.android.ui.compose.components.rememberRouteBadgeColors
 import org.onebusaway.android.util.ScheduleDeviation
 import org.onebusaway.android.util.ScheduleDeviation.Status
 
 /**
- * What an ETA pill's colour and its corner marks mean — the app's single definition of the arrivals
+ * What the colours and markings on ETA pills and route badges mean — the shared arrivals
  * legend, shown both by the help menu's Legend dialog and inline in the scripted tutorial's "what the
  * colours mean" step (#2164).
  *
@@ -53,8 +59,8 @@ import org.onebusaway.android.util.ScheduleDeviation.Status
  * glyph rows reuse the very indicators the pills draw. The row *labels* still have to be kept truthful
  * by hand: they name both the hue and the ±1.5 minute on-time band.
  *
- * [compact] tightens the row spacing and drops the canceled row for the tutorial caption, which has to
- * fit a card rather than a scrollable dialog.
+ * [compact] tightens the row spacing and drops the canceled and route badge rows so the tutorial
+ * caption fits its card.
  */
 @Composable
 fun ArrivalLegend(modifier: Modifier = Modifier, compact: Boolean = false) {
@@ -107,6 +113,20 @@ fun ArrivalLegend(modifier: Modifier = Modifier, compact: Boolean = false) {
         }
         GlyphRow(label(R.string.tutorial_legend_tracked, R.string.main_help_legend_realtime), rowPadding) {
             RealtimeIndicator(color = LocalContentColor.current, modifier = Modifier.fillMaxSize())
+        }
+        if (!compact) {
+            LegendLine(R.string.main_help_legend_route_badge, rowPadding) {
+                // Pair a sample blue route with the first hue assigned by the stop map.
+                val (badgeContainer, badgeContent) = rememberRouteBadgeColors(0x0077CC)
+                LineBadge(
+                    text = "8",
+                    modifier = Modifier.clearAndSetSemantics { },
+                    width = LEGEND_SWATCH_WIDTH,
+                    color = badgeContent,
+                    containerColor = badgeContainer,
+                    endContainerColor = remember { Color(mapRouteLineColor(hue = 0.0)) }
+                )
+            }
         }
     }
 }

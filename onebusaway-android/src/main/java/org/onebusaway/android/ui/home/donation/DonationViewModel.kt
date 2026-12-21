@@ -33,7 +33,7 @@ data class DonationUiState(
     val showDismissDialog: Boolean = false
 )
 
-/** What the user chose in the dismiss dialog's "maybe later" — snooze the card, or stop asking. */
+/** The two explicit choices for dismissing the donation card. */
 enum class DonationDismissChoice { REMIND_LATER, STOP_ASKING }
 
 /** One-shot donation navigation the activity carries out (it owns startActivity + the intents). */
@@ -81,8 +81,8 @@ class DonationViewModel @Inject constructor(
         _effects.tryEmit(DonationEffect.OpenDonatePage(manager.donateUrl()))
     }
 
-    /** "Maybe later" — carry out [choice], then hide the dialog and re-gate the card. */
-    fun maybeLater(choice: DonationDismissChoice) {
+    /** Apply [choice], then close the dialog and refresh the card's availability. */
+    fun confirmDismiss(choice: DonationDismissChoice) {
         when (choice) {
             DonationDismissChoice.REMIND_LATER -> {
                 manager.remindUserLater()

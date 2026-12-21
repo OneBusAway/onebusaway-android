@@ -1000,8 +1000,6 @@
     <string name="donation_view_donate_now_button">Donar Ahora</string>
     <string name="donation_dismiss_dialog_title">Por favor, no ignores esta solicitud</string>
     <string name="donation_dismiss_dialog_body">%1$s es una organización dirigida por voluntarios con casi ningún financiamiento. Necesitamos tu ayuda para mantener esta aplicación funcionando.</string>
-    <string name="donation_dismiss_dialog_remind_me_checkbox">Recuérdame</string>
-    <string name="donation_dismiss_dialog_maybe_later_button">Quizás Más Tarde</string>
     <string name="donation_dismiss_dialog_back_button">Atrás</string>
     <string name="title_activity_donation_learn_more">Por qué necesitamos tu ayuda</string>
     <!-- "(c)" here is the "501(c)(3)" US tax-code designation, not a copyright symbol. -->

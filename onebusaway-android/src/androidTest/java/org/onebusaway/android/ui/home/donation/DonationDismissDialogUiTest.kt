@@ -15,10 +15,22 @@
  */
 package org.onebusaway.android.ui.home.donation
 
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,14 +38,7 @@ import org.junit.Test
 import org.onebusaway.android.R
 import org.onebusaway.android.ui.compose.createUnconfinedComposeRule
 
-/**
- * The dismiss dialog's outcome mapping: "maybe later" reports [DonationDismissChoice.REMIND_LATER]
- * while the "remind me" box stays checked, and [DonationDismissChoice.STOP_ASKING] once it's cleared
- * — the permanent opt-out that replaced the old "I don't want to help" button.
- *
- * [DonationOverlay] takes plain booleans and a [DonationCallbacks] holder, so the dialog composes
- * standalone: no activity, no `DonationsManager` gating, no prefs staging.
- */
+/** Exercise the dialog's actions without changing the device's donation preferences. */
 class DonationDismissDialogUiTest {
 
     // See createUnconfinedComposeRule for why Unconfined composition is used here (issue #1792).
@@ -41,11 +46,11 @@ class DonationDismissDialogUiTest {
     val composeRule = createUnconfinedComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val remindMe = context.getString(R.string.donation_dismiss_dialog_remind_me_checkbox)
-    private val maybeLater = context.getString(R.string.donation_dismiss_dialog_maybe_later_button)
+    private val remindLater = context.getString(R.string.donation_dismiss_dialog_remind_later_button)
+    private val stopAsking = context.getString(R.string.donation_dismiss_dialog_stop_asking_button)
     private val back = context.getString(R.string.donation_dismiss_dialog_back_button)
 
-    private fun showDialog(onMaybeLater: (DonationDismissChoice) -> Unit = {}, onCancel: () -> Unit = {}) {
+    private fun showDialog(onDismissChoice: (DonationDismissChoice) -> Unit, onCancel: () -> Unit = {}) {
         composeRule.setContent {
             DonationOverlay(
                 cardVisible = false,
@@ -54,7 +59,7 @@ class DonationDismissDialogUiTest {
                     onClose = {},
                     onLearnMore = {},
                     onDonate = {},
-                    onMaybeLater = onMaybeLater,
+                    onDismissChoice = onDismissChoice,
                     onCancelDismiss = onCancel
                 )
             )
@@ -62,33 +67,49 @@ class DonationDismissDialogUiTest {
     }
 
     @Test
-    fun remindMeIsCheckedByDefaultAndMaybeLaterSnoozes() {
-        var choice: DonationDismissChoice? = null
-        showDialog(onMaybeLater = { choice = it })
+    fun remindInTwoWeeksSnoozes() {
+        val choices = mutableListOf<DonationDismissChoice>()
+        showDialog(onDismissChoice = { choices.add(it) })
 
-        composeRule.onNodeWithText(remindMe).assertIsOn()
-        composeRule.onNodeWithText(maybeLater).performClick()
+        composeRule.onNodeWithText(remindLater).performScrollTo().performClick()
 
-        composeRule.runOnIdle { assertEquals(DonationDismissChoice.REMIND_LATER, choice) }
+        composeRule.runOnIdle { assertEquals(listOf(DonationDismissChoice.REMIND_LATER), choices) }
     }
 
     @Test
-    fun clearingRemindMeMakesMaybeLaterStopAsking() {
-        var choice: DonationDismissChoice? = null
-        showDialog(onMaybeLater = { choice = it })
+    fun dontAskAgainStopsRequests() {
+        val choices = mutableListOf<DonationDismissChoice>()
+        showDialog(onDismissChoice = { choices.add(it) })
 
-        composeRule.onNodeWithText(remindMe).performClick()
-        composeRule.onNodeWithText(remindMe).assertIsOff()
-        composeRule.onNodeWithText(maybeLater).performClick()
+        composeRule.onNodeWithText(stopAsking).performScrollTo().performClick()
 
-        composeRule.runOnIdle { assertEquals(DonationDismissChoice.STOP_ASKING, choice) }
+        composeRule.runOnIdle { assertEquals(listOf(DonationDismissChoice.STOP_ASKING), choices) }
+    }
+
+    @Test
+    fun bothChoicesAreReachableAsButtonsAtLargeText() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Box(Modifier.size(width = 240.dp, height = 200.dp)) {
+                    DonationDismissContent(onDismissChoice = {})
+                }
+            }
+        }
+
+        for (label in listOf(remindLater, stopAsking)) {
+            composeRule.onNodeWithText(label)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertHasClickAction()
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        }
     }
 
     @Test
     fun backCancelsWithoutChoosing() {
         var choice: DonationDismissChoice? = null
         var cancelled = false
-        showDialog(onMaybeLater = { choice = it }, onCancel = { cancelled = true })
+        showDialog(onDismissChoice = { choice = it }, onCancel = { cancelled = true })
 
         composeRule.onNodeWithText(back).performClick()
 

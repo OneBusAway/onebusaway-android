@@ -1487,8 +1487,8 @@
     <string name="donation_dismiss_dialog_title">Please don’t dismiss this request</string>
     <!-- Note: %1$s is replaced with app_name for white-label support -->
     <string name="donation_dismiss_dialog_body">%1$s is a volunteer-run organization with almost no funding. We need your help to keep this app running.</string>
-    <string name="donation_dismiss_dialog_remind_me_checkbox">Remind me</string>
-    <string name="donation_dismiss_dialog_maybe_later_button">Maybe Later</string>
+    <string name="donation_dismiss_dialog_remind_later_button">Remind me in 2 weeks</string>
+    <string name="donation_dismiss_dialog_stop_asking_button">Don’t ask again</string>
     <string name="donation_dismiss_dialog_back_button">Back</string>
     <string name="title_activity_donation_learn_more">Why we need your help</string>
     <!-- Note: %1$s is replaced with app_name for white-label support -->

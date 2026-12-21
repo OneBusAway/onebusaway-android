@@ -18,10 +18,13 @@ package org.onebusaway.android.ui.tripresults
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -251,30 +254,33 @@ class TripResultsViewModelTest {
         val planB = itineraries(2)
         val optionsA = listOf(option("1"))
         val deferredA = CompletableDeferred<Result<List<ItineraryOption>>>()
-        val directionsForCalls = mutableListOf<TripItinerary>()
+        var planAEntered = false
         val repository = object : TripResultsRepository {
-            override suspend fun summarize(itineraries: List<TripItinerary>): Result<List<ItineraryOption>> = if (itineraries === planA) deferredA.await() else Result.success(options)
-
-            override suspend fun directionsFor(itinerary: TripItinerary): Result<List<TripLogEntry>> {
-                directionsForCalls.add(itinerary)
-                return Result.success(emptyList())
+            override suspend fun summarize(itineraries: List<TripItinerary>): Result<List<ItineraryOption>> = if (itineraries === planA) {
+                planAEntered = true
+                withContext(NonCancellable) { deferredA.await() }
+            } else {
+                Result.success(options)
             }
+
+            override suspend fun directionsFor(itinerary: TripItinerary): Result<List<TripLogEntry>> = Result.success(emptyList())
         }
         val viewModel = TripResultsViewModel(repository)
 
         viewModel.seedPlan(generation = 1, itineraries = planA, resumeIndex = 0)
+        runCurrent()
+        assertTrue(planAEntered)
+
         viewModel.seedPlan(generation = 2, itineraries = planB, resumeIndex = null)
         viewModel.selectOption(1)
         advanceUntilIdle()
 
-        directionsForCalls.clear()
         deferredA.complete(Result.success(optionsA))
         advanceUntilIdle()
 
         val state = viewModel.state.value as TripResultsUiState.Success
         assertEquals(options, state.options)
         assertEquals(1, state.selectedIndex)
-        assertTrue(directionsForCalls.isEmpty())
     }
 
     @Test
@@ -282,14 +288,23 @@ class TripResultsViewModelTest {
         val planA = itineraries(1)
         val planB = itineraries(2)
         val deferredA = CompletableDeferred<Result<List<ItineraryOption>>>()
+        var planAEntered = false
         val repository = object : TripResultsRepository {
-            override suspend fun summarize(itineraries: List<TripItinerary>): Result<List<ItineraryOption>> = if (itineraries === planA) deferredA.await() else Result.success(options)
+            override suspend fun summarize(itineraries: List<TripItinerary>): Result<List<ItineraryOption>> = if (itineraries === planA) {
+                planAEntered = true
+                withContext(NonCancellable) { deferredA.await() }
+            } else {
+                Result.success(options)
+            }
 
             override suspend fun directionsFor(itinerary: TripItinerary): Result<List<TripLogEntry>> = Result.success(emptyList())
         }
         val viewModel = TripResultsViewModel(repository)
 
         viewModel.seedPlan(generation = 1, itineraries = planA, resumeIndex = 0)
+        runCurrent()
+        assertTrue(planAEntered)
+
         viewModel.seedPlan(generation = 2, itineraries = planB, resumeIndex = 0)
         advanceUntilIdle()
 

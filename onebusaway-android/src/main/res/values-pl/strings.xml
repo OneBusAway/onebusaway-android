@@ -1053,7 +1053,6 @@
     <string name="arrival_display_choose_body">Czy chcesz widzieć przyjazdy dla przystanku pogrupowane według linii, czy na jednej liście chronologicznej według czasu?</string>
     <string name="arrival_display_time_description">Każdy odjazd w porządku chronologicznym, dla wszystkich linii.</string>
     <string name="arrival_display_route_description">Odjazdy pogrupowane według linii i kierunku.</string>
-    <string name="view_arrivals_only">Pokaż tylko przyjazdy</string>
 
     <!-- Layout Migration / Onboarding Dialog -->
     <string name="search_result_mode_migration_title">Nawigacja oparta na mapie?</string>

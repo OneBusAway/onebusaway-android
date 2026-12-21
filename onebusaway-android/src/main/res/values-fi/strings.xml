@@ -108,9 +108,6 @@
     <string name="main_help_legend_canceled">Harmaa yliviivauksella tarkoittaa, että matka on ollut
         peruttu - tämä bussi EI tule
     </string>
-    <string name="main_help_legend_route_badge">Linjanumeron taustana on linjan oma väri, jos se on
-        määritetty. Oikean reunan raita on samanvärinen kuin linjan reitti kartalla.
-    </string>
     <string name="main_nolocation_title">Sijaintitieto ei ole käytettävissä</string>
     <string name="main_nolocation">%1$s haluaa käyttää sijaintitietoasi,
         sallitaanko?

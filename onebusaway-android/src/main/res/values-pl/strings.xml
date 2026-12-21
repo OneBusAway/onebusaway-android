@@ -77,9 +77,6 @@
     </string>
     <string name="main_help_legend_canceled">Szary z przekreśleniem oznacza, że ​​podróż została odwołana – ten autobus NIE przyjedzie
     </string>
-    <string name="main_help_legend_route_badge">Tło numeru linii ma kolor przypisany do linii, jeśli
-        go określono. Pasek po prawej ma taki sam kolor jak trasa na mapie.
-    </string>
     <string name="main_nolocation_title">Lokalizacja niedostępna</string>
     <string name="main_nolocation">%1$s chciałoby uzyskać dostęp do Twojej lokalizacji. Czy chcesz ją teraz włączyć?</string>
     <string name="main_never_ask_again">Nigdy nie pytaj ponownie</string>

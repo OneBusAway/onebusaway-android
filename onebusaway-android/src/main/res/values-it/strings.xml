@@ -74,7 +74,6 @@
     <string name="main_help_legend_early">Rosso significa “In anticipo”</string>
     <string name="main_help_legend_scheduled">Grigio significa “Arrivo previsto” - Non sappiamo dove sia ora l’autobus, ma l’orario indica che l’arrivo è imminente</string>
     <string name="main_help_legend_canceled">Grigio barrato significa che il tragitto è stato cancellato, questo autobus NON arriverà</string>
-    <string name="main_help_legend_route_badge">Lo sfondo del numero di linea riprende il colore della linea, se disponibile. La striscia a destra ha lo stesso colore del percorso sulla mappa.</string>
     <string name="main_nolocation_title">Posizione non abilitata</string>
     <string name="main_nolocation">%1$s vorrebbe accedere alla tua posizione, abilitarla ora?</string>
     <string name="main_never_ask_again">Non chiedere più</string>

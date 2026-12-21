@@ -110,9 +110,6 @@
         donde esta tu bus ahora, pero la programación dice que hay una próxima llegada
     </string>
     <string name="main_help_legend_canceled">Negro significa “Cancelado” - Este viaje ha sido cancelado</string>
-    <string name="main_help_legend_route_badge">El fondo del número de ruta usa el color de la ruta,
-        si está disponible. La franja de la derecha coincide con el color de la línea en el mapa.
-    </string>
     <string name="main_nolocation_title">La ubicación no esta habilitada</string>
     <string name="main_nolocation">A %1$s le gustaría saber tú ubicación, ¿Quieres activarla
         ahora?

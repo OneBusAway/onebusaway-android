@@ -223,6 +223,7 @@ private fun DonationDismissDialog(
 /** Scroll the title, body and choices together at large font sizes, keeping Back in the dialog footer. */
 @Composable
 internal fun DonationDismissContent(onDismissChoice: (DonationDismissChoice) -> Unit) {
+    val primary = colorResource(R.color.theme_primary)
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -239,6 +240,7 @@ internal fun DonationDismissContent(onDismissChoice: (DonationDismissChoice) -> 
         )
         OutlinedButton(
             onClick = { onDismissChoice(DonationDismissChoice.REMIND_LATER) },
+            colors = ButtonDefaults.buttonColors(containerColor = primary, contentColor = Color.White),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.donation_dismiss_dialog_remind_later_button), textAlign = TextAlign.Center)
@@ -247,7 +249,7 @@ internal fun DonationDismissContent(onDismissChoice: (DonationDismissChoice) -> 
             onClick = { onDismissChoice(DonationDismissChoice.STOP_ASKING) },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(stringResource(R.string.donation_dismiss_dialog_stop_asking_button), textAlign = TextAlign.Center)
+            Text(stringResource(R.string.donation_dismiss_dialog_stop_asking_button), textAlign = TextAlign.Center, color = primary)
         }
     }
 }

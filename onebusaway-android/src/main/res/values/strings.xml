@@ -1484,7 +1484,7 @@
     <string name="donation_view_body">This app is currently built with 100% volunteer labor, and we need you to help us fund future development.</string>
     <string name="donation_view_learn_more_button">Learn More</string>
     <string name="donation_view_donate_now_button">Donate Now</string>
-    <string name="donation_dismiss_dialog_title">Please don’t dismiss this request</string>
+    <string name="donation_dismiss_dialog_title">Before you go,</string>
     <!-- Note: %1$s is replaced with app_name for white-label support -->
     <string name="donation_dismiss_dialog_body">%1$s is a volunteer-run organization with almost no funding. We need your help to keep this app running.</string>
     <string name="donation_dismiss_dialog_remind_later_button">Remind me in 2 weeks</string>

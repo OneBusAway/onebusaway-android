@@ -104,20 +104,20 @@ class FocusBannerTest {
         banner.performTouchInput { longClick() }
         val menuItems = listOf(
             R.string.map_navigate_here,
-            R.string.view_arrivals_only,
+            R.string.stop_info_option_show_as_list,
             R.string.my_context_create_shortcut,
             R.string.stop_info_option_report_problem,
             R.string.stop_info_option_night_light
         )
         menuItems.forEach { composeRule.onNodeWithText(context.getString(it)).assertIsDisplayed() }
-        composeRule.onNodeWithText(context.getString(R.string.view_arrivals_only)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.stop_info_option_show_as_list)).performClick()
         assertEquals(1, openedArrivals)
         assertEquals(1, recentered)
-        composeRule.onNodeWithText(context.getString(R.string.view_arrivals_only)).assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.stop_info_option_show_as_list)).assertDoesNotExist()
 
         openStopMenu()
         menuItems.forEach { composeRule.onNodeWithText(context.getString(it)).assertIsDisplayed() }
-        composeRule.onNodeWithText(context.getString(R.string.view_arrivals_only)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.stop_info_option_show_as_list)).performClick()
         assertEquals(2, openedArrivals)
     }
 

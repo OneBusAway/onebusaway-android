@@ -314,7 +314,7 @@
     <string name="stop_info_favorite">Parada Favorita</string>
 
     <!-- Stop Details -->
-    <string name="stop_details_code">Parada # %1$s</string>
+    <string name="stop_details_code">Parada #%1$s</string>
 
     <!-- Arrival Time Style B -->
 

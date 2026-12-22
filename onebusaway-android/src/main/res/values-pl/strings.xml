@@ -259,7 +259,7 @@
     <string name="map_stop_currently_selected">Obecnie wybrane</string>
     <string name="map_stop_routes">Linie: %1$s</string>
     <string name="map_stop_routes_unavailable">Linie niedostępne</string>
-    <string name="stop_details_code">Przystanek # %1$s</string>
+    <string name="stop_details_code">Przystanek #%1$s</string>
     <string name="stop_wheelchair_accessible">Dostępne dla osób niepełnosprawnych</string>
     <string name="stop_wheelchair_not_accessible">Niedostępne dla osób niepełnosprawnych</string>
 
@@ -1053,7 +1053,6 @@
     <string name="arrival_display_choose_body">Czy chcesz widzieć przyjazdy dla przystanku pogrupowane według linii, czy na jednej liście chronologicznej według czasu?</string>
     <string name="arrival_display_time_description">Każdy odjazd w porządku chronologicznym, dla wszystkich linii.</string>
     <string name="arrival_display_route_description">Odjazdy pogrupowane według linii i kierunku.</string>
-    <string name="view_arrivals_only">Pokaż tylko przyjazdy</string>
 
     <!-- Layout Migration / Onboarding Dialog -->
     <string name="search_result_mode_migration_title">Nawigacja oparta na mapie?</string>

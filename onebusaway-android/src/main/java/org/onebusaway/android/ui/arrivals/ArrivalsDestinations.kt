@@ -19,15 +19,19 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -38,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -45,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,6 +85,7 @@ import org.onebusaway.android.ui.nav.navigateUpFromArrivals
 import org.onebusaway.android.ui.nav.showRouteMapFromArrivals
 import org.onebusaway.android.ui.nav.showStopMapFromArrivals
 import org.onebusaway.android.ui.tripdetails.TripDetailsLauncher
+import org.onebusaway.android.util.DisplayFormat
 import org.onebusaway.android.util.GeoPoint
 
 /** A mapless stop destination. Its VM and scroll position live with the back-stack entry. */
@@ -165,25 +172,12 @@ private fun ArrivalsBoard(
         modifier = Modifier.testTag("arrivals_board"),
         snackbarHost = { UndoSnackbarHost(snackbar) },
         topBar = {
-            val optionsLabel = stringResource(R.string.stop_info_item_options_title)
-            SearchableTopAppBar(
-                title = {
-                    StopNameText(
-                        title,
-                        isCustomName = customName != null,
-                        // The stop name opens the stop's menu, as the map banner's does. A tap does
-                        // nothing, so it's a gesture handler rather than a clickable, which would also
-                        // announce a tap action to TalkBack.
-                        modifier = Modifier
-                            .pointerInput(Unit) { detectTapGestures(onLongPress = { menuOpen = true }) }
-                            .semantics {
-                                onLongClick(optionsLabel) {
-                                    menuOpen = true
-                                    true
-                                }
-                            }
-                    )
-                },
+            ArrivalsBoardTopBar(
+                title = title,
+                isCustomName = customName != null,
+                stopCode = content?.stopCode,
+                direction = content?.header?.direction,
+                onOpenMenu = { menuOpen = true },
                 onSearch = { navController.navigate(NavRoutes.search(it)) },
                 onBack = { navController.navigateUpFromArrivals(prefs.homeStartDestination()) }
             ) {
@@ -258,6 +252,7 @@ private fun ArrivalsBoard(
                     selectedRowKey = selectedRouteId?.let { routeRowKey(it, selectedHeadsign) },
                     selectedRouteId = selectedRouteId,
                     listState = listState,
+                    showDirection = false,
                     displayMode = displayMode,
                     onDisplayModeChange = { displayMode = it },
                     modeSwitchModifier = Modifier.padding(top = 3.dp, end = 3.dp),
@@ -274,4 +269,65 @@ private fun ArrivalsBoard(
             onDismiss = { renameOpen = false }
         )
     }
+}
+
+@Composable
+internal fun ArrivalsBoardTopBar(
+    title: String,
+    isCustomName: Boolean,
+    stopCode: String?,
+    direction: String?,
+    onOpenMenu: () -> Unit,
+    onSearch: (String) -> Unit,
+    onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit
+) {
+    SearchableTopAppBar(
+        modifier = Modifier.clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)),
+        title = {
+            DisplayFormat.stopSubtitleText(LocalContext.current, stopCode, direction = null)?.let { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = MaterialTheme.typography.bodySmall.fontSize,
+                        maxFontSize = MaterialTheme.typography.titleMedium.fontSize
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        extendedTitle = {
+            val optionsLabel = stringResource(R.string.stop_info_item_options_title)
+            StopNameText(
+                title,
+                isCustomName = isCustomName,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                // Only a long press opens the stop menu. Avoid announcing a tap action to TalkBack.
+                modifier = Modifier
+                    .pointerInput(onOpenMenu) { detectTapGestures(onLongPress = { onOpenMenu() }) }
+                    .semantics {
+                        onLongClick(optionsLabel) {
+                            onOpenMenu()
+                            true
+                        }
+                    }
+            )
+            DisplayFormat.stopDirectionText(LocalContext.current, direction)?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        onSearch = onSearch,
+        onBack = onBack,
+        content = actions
+    )
 }

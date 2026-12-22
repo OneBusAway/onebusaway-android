@@ -8,14 +8,21 @@
 package org.onebusaway.android.ui.tripplan.pinned
 
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.onebusaway.android.database.oba.PinnedTripDao
 import org.onebusaway.android.database.oba.PinnedTripRecord
@@ -23,6 +30,7 @@ import org.onebusaway.android.database.oba.SINGLE_PIN_ID
 import org.onebusaway.android.directions.model.TripItinerary
 import org.onebusaway.android.directions.model.TripLeg
 import org.onebusaway.android.directions.model.toJson
+import org.onebusaway.android.testing.MainDispatcherRule
 import org.onebusaway.android.time.ServerTime
 import org.onebusaway.android.time.WallTime
 import org.onebusaway.android.ui.tripplan.TripEndpoint
@@ -35,6 +43,9 @@ import org.onebusaway.android.ui.tripplan.TripPlanParams
  * it finds is unreadable, inconsistent, or written by a different build.
  */
 class PinnedTripStoreTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     private val now = WallTime(1_700_000_000_000)
 
     @Test
@@ -130,6 +141,45 @@ class PinnedTripStoreTest {
     }
 
     @Test
+    fun `a Main collector decodes the stored plan off Main and leaves an unreadable row intact`() = runTest {
+        val row = record().copy(itinerariesJson = "{not json")
+        val pins = FakePinnedTripDao(row)
+        val log = RecordingLog()
+        val store = RoomPinnedTripStore(pins, log)
+
+        withContext(Dispatchers.Main) {
+            val mainThread = Thread.currentThread()
+            assertNull(store.pinned.first())
+
+            // The warning runs in the same synchronous map as both JSON decoders.
+            assertTrue(log.warnings.single().contains("itinerary JSON did not decode"))
+            assertNotSame(mainThread, log.warningThreads.single())
+        }
+        assertEquals(listOf(row), pins.rows)
+    }
+
+    @Test
+    fun `a collector sees updates and unpinning, then a new collector reads the current row`() = runTest {
+        val pins = FakePinnedTripDao(record())
+        val store = RoomPinnedTripStore(pins, RecordingLog())
+        val updates = Channel<PinnedTrip?>()
+        val collector = launch(Dispatchers.Main) { store.pinned.collect { updates.send(it) } }
+
+        assertEquals(params(), updates.receive()?.params)
+        val replacement = params(to = "Ballard")
+        pins.upsert(record(params = replacement))
+        assertEquals(replacement, updates.receive()?.params)
+        store.unpin()
+        assertNull(updates.receive())
+
+        collector.cancelAndJoin()
+        assertEquals(0, pins.observerCount)
+        val latest = params(to = "Fremont")
+        pins.upsert(record(params = latest))
+        assertEquals(latest, store.pinned.first()?.params)
+    }
+
+    @Test
     fun `pinning an option the plan does not contain is refused rather than stored`() = runTest {
         // The callers all have a live plan in hand, so this can only be a wiring mistake — and a pin
         // that vanishes on the next read is far harder to notice than one that never appears.
@@ -188,9 +238,11 @@ class PinnedTripStoreTest {
      */
     private class RecordingLog : PinnedTripLog() {
         val warnings = mutableListOf<String>()
+        val warningThreads = mutableListOf<Thread>()
 
         override fun warn(message: String) {
             warnings += message
+            warningThreads += Thread.currentThread()
         }
     }
 
@@ -198,6 +250,7 @@ class PinnedTripStoreTest {
         private val state = MutableStateFlow(initial)
 
         val rows: List<PinnedTripRecord> get() = listOfNotNull(state.value)
+        val observerCount: Int get() = state.subscriptionCount.value
 
         override fun observePinned(): Flow<PinnedTripRecord?> = state
 

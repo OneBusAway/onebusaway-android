@@ -44,14 +44,15 @@ class ArrivalsBoardTopBarTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun narrowBoardKeepsStopDetailsBelowALongNameAtLargeText() {
+    fun narrowBoardShowsCodeInToolbarAndDirectionBelowLongNameAtLargeText() {
         val name = "International District Station & 5th Avenue South"
-        val details = "${context.getString(R.string.stop_details_code, "1234")} · ${context.getString(R.string.direction_s)}"
+        val code = context.getString(R.string.stop_details_code, "14080")
+        val direction = context.getString(R.string.direction_s)
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 Box(Modifier.width(320.dp)) {
                     ArrivalsBoardTopBar(
-                        title = name, isCustomName = false, stopCode = "1234", direction = "S",
+                        title = name, isCustomName = false, stopCode = "14080", direction = "S",
                         onOpenMenu = {}, onSearch = {}, onBack = {}
                     ) {
                         // Reserve the board's star, map and overflow buttons alongside search.
@@ -61,10 +62,18 @@ class ArrivalsBoardTopBarTest {
             }
         }
 
+        val back = composeRule.onNodeWithContentDescription(context.getString(R.string.navigate_up)).getUnclippedBoundsInRoot()
+        val search = composeRule.onNodeWithContentDescription(context.getString(R.string.my_search_title)).getUnclippedBoundsInRoot()
+        val number = composeRule.onNodeWithText(code).assertIsDisplayed()
+        val bounds = number.getUnclippedBoundsInRoot()
+        assertTrue(bounds.left >= minOf(back.right, search.right))
+        assertTrue(bounds.right <= maxOf(back.left, search.left))
+
         val title = composeRule.onNodeWithText(name).assertIsDisplayed()
-        val subtitle = composeRule.onNodeWithText(details).assertIsDisplayed()
+        val subtitle = composeRule.onNodeWithText(direction).assertIsDisplayed()
+        assertTrue(bounds.bottom <= title.getUnclippedBoundsInRoot().top)
         assertTrue(subtitle.getUnclippedBoundsInRoot().top >= title.getUnclippedBoundsInRoot().bottom)
-        for (line in listOf(title, subtitle)) {
+        for (line in listOf(number, title, subtitle)) {
             val node = line.fetchSemanticsNode()
             assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, 1f)
         }
@@ -75,7 +84,7 @@ class ArrivalsBoardTopBarTest {
     }
 
     @Test
-    fun searchTemporarilyReplacesCustomNameAndCodeOnlySubtitle() {
+    fun searchTemporarilyReplacesCustomNameAndToolbarCode() {
         composeRule.setContent {
             ArrivalsBoardTopBar(
                 title = "Home", isCustomName = true, stopCode = "1234", direction = null,
@@ -84,14 +93,14 @@ class ArrivalsBoardTopBarTest {
         }
 
         val title = composeRule.onNodeWithContentDescription(context.getString(R.string.stop_info_custom_name_description, "Home"))
-        val subtitle = composeRule.onNodeWithText(context.getString(R.string.stop_details_code, "1234"))
+        val code = composeRule.onNodeWithText(context.getString(R.string.stop_details_code, "1234"))
         title.assertIsDisplayed()
-        subtitle.assertIsDisplayed()
+        code.assertIsDisplayed()
         composeRule.onNodeWithContentDescription(context.getString(R.string.my_search_title)).performClick()
         title.assertDoesNotExist()
-        subtitle.assertDoesNotExist()
+        code.assertDoesNotExist()
         composeRule.onNodeWithContentDescription(context.getString(R.string.navigate_up)).performClick()
         title.assertIsDisplayed()
-        subtitle.assertIsDisplayed()
+        code.assertIsDisplayed()
     }
 }

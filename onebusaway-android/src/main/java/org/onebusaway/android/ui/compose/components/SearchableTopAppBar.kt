@@ -29,7 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
@@ -59,17 +58,14 @@ fun SearchableTopAppBar(
     content: @Composable RowScope.() -> Unit = {}
 ) = SearchableTopAppBar(title = { Text(title) }, onBack = onBack, onSearch = onSearch, content = content)
 
-/**
- * A [subtitle] puts both lines below the actions, where even a narrow screen has room for the stop's
- * direction. The slot can be empty while the stop loads without moving [title] between rows.
- */
+/** Search replaces the toolbar [title] and hides any full-width content [belowActions]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchableTopAppBar(
     title: @Composable () -> Unit,
     onBack: () -> Unit,
     onSearch: (String) -> Unit,
-    subtitle: (@Composable () -> Unit)? = null,
+    belowActions: (@Composable () -> Unit)? = null,
     content: @Composable RowScope.() -> Unit = {}
 ) {
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -96,7 +92,7 @@ fun SearchableTopAppBar(
                             }
                         })
                     )
-                } else if (subtitle == null) {
+                } else {
                     title()
                 }
             },
@@ -115,17 +111,13 @@ fun SearchableTopAppBar(
                 }
             }
         )
-        if (!searching && subtitle != null) {
+        if (!searching && belowActions != null) {
             Column(
                 Modifier
                     .windowInsetsPadding(TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal))
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             ) {
-                ProvideTextStyle(MaterialTheme.typography.titleLarge, content = title)
-                ProvideTextStyle(
-                    MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                    content = subtitle
-                )
+                belowActions()
             }
         }
     }

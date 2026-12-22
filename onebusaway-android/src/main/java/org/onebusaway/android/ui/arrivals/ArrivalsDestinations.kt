@@ -23,12 +23,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -280,10 +282,25 @@ internal fun ArrivalsBoardTopBar(
 ) {
     SearchableTopAppBar(
         title = {
+            DisplayFormat.stopSubtitleText(LocalContext.current, stopCode, direction = null)?.let { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = MaterialTheme.typography.bodySmall.fontSize,
+                        maxFontSize = MaterialTheme.typography.titleMedium.fontSize
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        belowActions = {
             val optionsLabel = stringResource(R.string.stop_info_item_options_title)
             StopNameText(
                 title,
                 isCustomName = isCustomName,
+                style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 // Only a long press opens the stop menu. Avoid announcing a tap action to TalkBack.
@@ -296,10 +313,14 @@ internal fun ArrivalsBoardTopBar(
                         }
                     }
             )
-        },
-        subtitle = {
-            DisplayFormat.stopSubtitleText(LocalContext.current, stopCode, direction)?.let {
-                Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            DisplayFormat.stopDirectionText(LocalContext.current, direction)?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         },
         onSearch = onSearch,

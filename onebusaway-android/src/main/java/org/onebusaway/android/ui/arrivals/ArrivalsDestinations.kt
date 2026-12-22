@@ -295,7 +295,7 @@ internal fun ArrivalsBoardTopBar(
                 )
             }
         },
-        belowActions = {
+        extendedTitle = {
             val optionsLabel = stringResource(R.string.stop_info_item_options_title)
             StopNameText(
                 title,

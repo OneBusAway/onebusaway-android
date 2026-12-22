@@ -58,14 +58,14 @@ fun SearchableTopAppBar(
     content: @Composable RowScope.() -> Unit = {}
 ) = SearchableTopAppBar(title = { Text(title) }, onBack = onBack, onSearch = onSearch, content = content)
 
-/** Search replaces the toolbar [title] and hides any full-width content [belowActions]. */
+/** Search replaces the toolbar [title] and hides the optional full-width [extendedTitle] below it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchableTopAppBar(
     title: @Composable () -> Unit,
     onBack: () -> Unit,
     onSearch: (String) -> Unit,
-    belowActions: (@Composable () -> Unit)? = null,
+    extendedTitle: (@Composable () -> Unit)? = null,
     content: @Composable RowScope.() -> Unit = {}
 ) {
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -111,13 +111,13 @@ fun SearchableTopAppBar(
                 }
             }
         )
-        if (!searching && belowActions != null) {
+        if (!searching && extendedTitle != null) {
             Column(
                 Modifier
                     .windowInsetsPadding(TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal))
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             ) {
-                belowActions()
+                extendedTitle()
             }
         }
     }

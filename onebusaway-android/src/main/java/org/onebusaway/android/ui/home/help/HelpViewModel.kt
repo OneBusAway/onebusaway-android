@@ -184,7 +184,8 @@ class HelpViewModel @Inject constructor(
 
         // Older builds saved no text. Seed the fingerprint without repeating the 26.4.x notes,
         // but show new content even if the rider skipped the first build with this migration.
-        val alreadyShown = previous == null && notes.fingerprint == LEGACY_NOTES_FINGERPRINT &&
+        val alreadyShown = previous == null &&
+            notes.fingerprint == LEGACY_NOTES_FINGERPRINT &&
             (prefs.getInt(LEGACY_WHATS_NEW_VER, 0) > 0 || prefs.getInt(LEGACY_NOTES_REVISION, 0) > 0)
         prefs.setString(WHATS_NEW_FINGERPRINT, notes.fingerprint)
         if (alreadyShown) return false

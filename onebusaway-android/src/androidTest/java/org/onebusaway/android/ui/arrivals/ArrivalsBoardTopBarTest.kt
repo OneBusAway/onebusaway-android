@@ -52,8 +52,13 @@ class ArrivalsBoardTopBarTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 Box(Modifier.width(320.dp)) {
                     ArrivalsBoardTopBar(
-                        title = name, isCustomName = false, stopCode = "14080", direction = "S",
-                        onOpenMenu = {}, onSearch = {}, onBack = {}
+                        title = name,
+                        isCustomName = false,
+                        stopCode = "14080",
+                        direction = "S",
+                        onOpenMenu = {},
+                        onSearch = {},
+                        onBack = {}
                     ) {
                         // Reserve the board's star, map and overflow buttons alongside search.
                         repeat(3) { IconButton(onClick = {}) {} }
@@ -87,8 +92,13 @@ class ArrivalsBoardTopBarTest {
     fun searchTemporarilyReplacesCustomNameAndToolbarCode() {
         composeRule.setContent {
             ArrivalsBoardTopBar(
-                title = "Home", isCustomName = true, stopCode = "1234", direction = null,
-                onOpenMenu = {}, onSearch = {}, onBack = {}
+                title = "Home",
+                isCustomName = true,
+                stopCode = "1234",
+                direction = null,
+                onOpenMenu = {},
+                onSearch = {},
+                onBack = {}
             ) {}
         }
 

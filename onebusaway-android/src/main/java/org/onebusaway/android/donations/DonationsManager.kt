@@ -63,6 +63,14 @@ class DonationsManager @Inject constructor(
         reportUiEvent(R.string.analytics_label_button_press_donate, null)
     }
 
+    fun reportRemindLaterButtonPress() {
+        reportUiEvent(R.string.analytics_label_button_press_donation_remind_later, null)
+    }
+
+    fun reportStopAskingButtonPress() {
+        reportUiEvent(R.string.analytics_label_button_press_donation_stop_asking, null)
+    }
+
     fun donateUrl(): String = checkNotNull(context).getString(R.string.donate_url)
 
     fun buildOpenDonationsPageIntent(): Intent {

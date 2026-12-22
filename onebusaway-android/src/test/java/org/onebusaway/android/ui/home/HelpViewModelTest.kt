@@ -27,7 +27,7 @@ import org.onebusaway.android.ui.arrivals.ArrivalDisplayMode
 import org.onebusaway.android.ui.arrivals.arrivalDisplayDefault
 import org.onebusaway.android.ui.home.help.HelpDialog
 import org.onebusaway.android.ui.home.help.HelpViewModel
-import org.onebusaway.android.ui.home.help.HelpViewModel.Companion.WHATS_NEW_NOTES_VERSION
+import org.onebusaway.android.ui.home.help.WhatsNewNotes
 import org.onebusaway.android.ui.searchresults.SearchResultMode
 import org.onebusaway.android.ui.searchresults.searchResultMode
 import org.onebusaway.android.ui.tutorial.TutorialPrefs
@@ -38,10 +38,13 @@ import org.onebusaway.android.ui.tutorial.TutorialPrefs
  */
 class HelpViewModelTest {
 
+    private val notes = WhatsNewNotes("New trip planner")
+    private val oldNotes = WhatsNewNotes("Old trip planner")
+
     @Test
     fun `unchanged notes stay closed at startup but are available from Help`() {
         val prefs = FakePreferencesRepository().apply {
-            setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION)
+            setString("whatsNewNotesFingerprint", notes.fingerprint)
         }
         val vm = viewModel(prefs)
         vm.maybeShowStartup()
@@ -52,39 +55,70 @@ class HelpViewModelTest {
     }
 
     @Test
-    fun `a higher notes version shows once across launches`() {
-        val prefs = FakePreferencesRepository().apply {
-            setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION - 1)
-        }
+    fun `editing the English text shows the new notes once across launches`() {
+        val prefs = FakePreferencesRepository()
+        viewModel(prefs, releaseNotes = oldNotes).maybeShowStartup()
         val vm = viewModel(prefs)
         vm.maybeShowStartup()
         assertEquals(HelpDialog.WhatsNew, vm.state.value.dialog)
-        assertEquals(WHATS_NEW_NOTES_VERSION, prefs.getInt("whatsNewNotesVersion", 0))
+        assertEquals(notes.fingerprint, prefs.getString("whatsNewNotesFingerprint", null))
 
-        val nextLaunch = viewModel(prefs)
+        val nextLaunch = viewModel(prefs, releaseNotes = WhatsNewNotes("New trip planner"))
         nextLaunch.maybeShowStartup()
         assertEquals(HelpDialog.None, nextLaunch.state.value.dialog)
     }
 
     @Test
-    fun `a legacy build code counts only as the first notes version`() {
-        val prefs = FakePreferencesRepository().apply { setInt("whatsNewVer", 153) }
-        val vm = viewModel(prefs)
-        assertFalse(vm.maybeAutoShowWhatsNew(notesVersion = 1))
-        assertEquals(HelpDialog.None, vm.state.value.dialog)
-        assertEquals(1, prefs.getInt("whatsNewNotesVersion", 0))
-        assertEquals(153, prefs.getInt("whatsNewVer", 0))
-        assertTrue(viewModel(prefs).maybeAutoShowWhatsNew(notesVersion = 2))
-        assertFalse(viewModel(prefs).maybeAutoShowWhatsNew(notesVersion = 2))
+    fun `legacy markers suppress only the unchanged 26_4_2 notes`() {
+        // Frozen migration fixture, independent of the current release's resources.
+        val legacy = WhatsNewNotes(
+            """
+            • Bold new look for a bold new era
+            • Arrivals are now grouped by route
+            • “Show only this route” is back: long-press a route at a stop
+            • Swipe a route right to hide it at a stop
+            • Micromobility added to the bike overlay
+            • Tap a stop to see its routes
+            • Zoom in to see nearby routes
+            • Vehicle locations extrapolated and animated
+            • Track your bus with live notifications
+            • Significant improvements to the trip planner
+            • Several small bug fixes
+
+            See https://bit.ly/oba-android-releases
+            """.trimIndent()
+        )
+        for ((key, value) in listOf("whatsNewVer" to 153, "whatsNewNotesVersion" to 1)) {
+            val prefs = FakePreferencesRepository().apply {
+                setInt(key, value)
+                setString(SearchResultMode.PREFERENCE_KEY, "map")
+                setString(ArrivalDisplayMode.PREFERENCE_KEY, "route")
+            }
+            val upgrade = viewModel(prefs, releaseNotes = legacy)
+            upgrade.maybeShowStartup()
+            assertEquals(HelpDialog.None, upgrade.state.value.dialog)
+            assertEquals(legacy.fingerprint, prefs.getString("whatsNewNotesFingerprint", null))
+            assertEquals(value, prefs.getInt(key, 0))
+
+            val changed = viewModel(prefs)
+            changed.maybeShowStartup()
+            assertEquals(HelpDialog.WhatsNew, changed.state.value.dialog)
+        }
     }
 
     @Test
     fun `upgrading straight from a legacy build to revised notes shows them once`() {
-        val prefs = FakePreferencesRepository().apply { setInt("whatsNewVer", 157) }
+        val prefs = FakePreferencesRepository().apply {
+            setInt("whatsNewVer", 157)
+            setString(SearchResultMode.PREFERENCE_KEY, "map")
+            setString(ArrivalDisplayMode.PREFERENCE_KEY, "route")
+        }
         val vm = viewModel(prefs)
-        assertTrue(vm.maybeAutoShowWhatsNew(notesVersion = 2))
+        vm.maybeShowStartup()
         assertEquals(HelpDialog.WhatsNew, vm.state.value.dialog)
-        assertFalse(viewModel(prefs).maybeAutoShowWhatsNew(notesVersion = 2))
+        val nextLaunch = viewModel(prefs)
+        nextLaunch.maybeShowStartup()
+        assertEquals(HelpDialog.None, nextLaunch.state.value.dialog)
     }
 
     @Test
@@ -125,7 +159,7 @@ class HelpViewModelTest {
     fun `back revisits the search choice without completing arrival migration`() {
         val prefs = FakePreferencesRepository().apply {
             setInt("whatsNewVer", 1)
-            setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION - 1)
+            setString("whatsNewNotesFingerprint", oldNotes.fingerprint)
         }
         val vm = viewModel(prefs)
         vm.maybeShowStartup()
@@ -165,7 +199,7 @@ class HelpViewModelTest {
     fun `last migration page offers tutorials when release notes were already read`() {
         for (savedKey in listOf(SearchResultMode.PREFERENCE_KEY, ArrivalDisplayMode.PREFERENCE_KEY)) {
             val prefs = FakePreferencesRepository().apply {
-                setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION)
+                setString("whatsNewNotesFingerprint", notes.fingerprint)
                 setInt("post_26_2_1_layout_migration_source_version", 153)
                 setString(savedKey, if (savedKey == SearchResultMode.PREFERENCE_KEY) "map" else "route")
             }
@@ -181,7 +215,7 @@ class HelpViewModelTest {
     fun `dismissed search choice remains owed after the release marker changes`() {
         val prefs = FakePreferencesRepository().apply {
             setInt("whatsNewVer", 157)
-            setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION - 1)
+            setString("whatsNewNotesFingerprint", oldNotes.fingerprint)
             setString(ArrivalDisplayMode.PREFERENCE_KEY, "route")
         }
         val vm = viewModel(prefs)
@@ -199,7 +233,7 @@ class HelpViewModelTest {
         val prefs = FakePreferencesRepository().apply {
             setString(SearchResultMode.PREFERENCE_KEY, "map")
             setInt("whatsNewVer", 1)
-            setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION - 1)
+            setString("whatsNewNotesFingerprint", oldNotes.fingerprint)
         }
         val vm = viewModel(prefs)
         vm.maybeShowStartup()
@@ -219,18 +253,18 @@ class HelpViewModelTest {
     }
 
     @Test
-    fun `dismissed migration stays eligible after release notes advance the version marker`() {
+    fun `dismissed migration stays eligible after the notes fingerprint changes`() {
         val prefs = FakePreferencesRepository().apply {
             setString(SearchResultMode.PREFERENCE_KEY, "map")
             setInt("whatsNewVer", 154)
-            setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION - 1)
+            setString("whatsNewNotesFingerprint", oldNotes.fingerprint)
         }
         val vm = viewModel(prefs)
         vm.maybeShowStartup()
         assertEquals(HelpDialog.ArrivalDisplay, vm.state.value.dialog)
         vm.finishMigrationPage()
         assertEquals(null, prefs.getString(ArrivalDisplayMode.PREFERENCE_KEY, null))
-        assertEquals(WHATS_NEW_NOTES_VERSION, prefs.getInt("whatsNewNotesVersion", 0))
+        assertEquals(notes.fingerprint, prefs.getString("whatsNewNotesFingerprint", null))
         val nextLaunch = viewModel(prefs)
         nextLaunch.maybeShowStartup()
         assertEquals(HelpDialog.ArrivalDisplay, nextLaunch.state.value.dialog)
@@ -260,7 +294,7 @@ class HelpViewModelTest {
         val vm = viewModel(prefs)
         vm.maybeShowStartup()
         assertEquals(HelpDialog.WhatsNew, vm.state.value.dialog)
-        assertEquals(WHATS_NEW_NOTES_VERSION, prefs.getInt("whatsNewNotesVersion", 0))
+        assertEquals(notes.fingerprint, prefs.getString("whatsNewNotesFingerprint", null))
         assertEquals(0, prefs.getInt("whatsNewVer", 0))
         assertTrue(vm.state.value.migrationPages.isEmpty())
         assertEquals(SearchResultMode.MAP, prefs.searchResultMode())
@@ -276,7 +310,7 @@ class HelpViewModelTest {
         val prefs = FakePreferencesRepository().apply {
             setString(SearchResultMode.PREFERENCE_KEY, "map")
             setInt("whatsNewVer", 1)
-            setInt("whatsNewNotesVersion", WHATS_NEW_NOTES_VERSION - 1)
+            setString("whatsNewNotesFingerprint", oldNotes.fingerprint)
             setString(ArrivalDisplayMode.PREFERENCE_KEY, "time")
         }
         val vm = viewModel(prefs)
@@ -293,8 +327,6 @@ class HelpViewModelTest {
         val prefs = FakePreferencesRepository().apply {
             setString(SearchResultMode.PREFERENCE_KEY, "lists")
             setString(ArrivalDisplayMode.PREFERENCE_KEY, "time")
-            // Release notes unread and the tutorial offer still owed: neither may follow a revisit.
-            setInt("whatsNewNotesVersion", 0)
         }
         val vm = viewModel(prefs)
         vm.showMenu()
@@ -307,13 +339,13 @@ class HelpViewModelTest {
         assertEquals(HelpDialog.None, vm.state.value.dialog)
         assertEquals(SearchResultMode.MAP, prefs.searchResultMode())
         assertEquals(ArrivalDisplayMode.ROUTE, prefs.arrivalDisplayDefault())
-        assertEquals(0, prefs.getInt("whatsNewNotesVersion", 0))
+        assertEquals(null, prefs.getString("whatsNewNotesFingerprint", null))
         assertTrue(prefs.getBoolean(TutorialPrefs.TUTORIAL_OPT_OUT_DIALOG, true))
     }
 
     @Test
     fun `a dismissed revisit closes without a release-notes or tutorial follow-up`() {
-        val prefs = FakePreferencesRepository().apply { setInt("whatsNewNotesVersion", 0) }
+        val prefs = FakePreferencesRepository()
         val vm = viewModel(prefs)
         vm.showLayoutChoices()
         vm.finishMigrationPage()
@@ -340,8 +372,9 @@ class HelpViewModelTest {
 
     private fun viewModel(
         prefs: FakePreferencesRepository = FakePreferencesRepository(),
-        regionRepo: FakeRegionRepository = FakeRegionRepository()
-    ) = HelpViewModel(prefs, regionRepo)
+        regionRepo: FakeRegionRepository = FakeRegionRepository(),
+        releaseNotes: WhatsNewNotes = notes
+    ) = HelpViewModel(prefs, regionRepo, releaseNotes)
 
     @Test
     fun `showing the menu hides contact-us when a custom OBA API URL is set`() {

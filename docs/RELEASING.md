@@ -62,9 +62,9 @@ rationale — which is precisely how it came to be misread. Hence writing it dow
    - `main_help_whatsnew` in `onebusaway-android/src/main/res/values/strings.xml` (and the
      `values-*` translations) — the in-app what's-new dialog. Same release, same audience.
 
-   When `main_help_whatsnew` changes, increment `WHATS_NEW_NOTES_VERSION` in
-   [HelpViewModel.kt][helpvm]. Leave it unchanged for builds with the same notes.
-   Keep `LEGACY_NOTES_VERSION` fixed at 1.
+   The app detects changes to the default English `main_help_whatsnew` automatically.
+   There is no release notes counter to update.
+
 4. **Run the workflow.** Actions → Release to Google Play → Run workflow, on the commit you picked.
    - `track`: leave it at `alpha`. That is closed testing, and the only track with an audience
      already attached.
@@ -114,10 +114,13 @@ on the existing release; none of them needs another build.
 On a closed track a stage is usually pointless: the audience is small enough that 10% of it may be
 nobody, and the closed track is already the staging mechanism.
 
-On every track, `HelpViewModel.maybeAutoShowWhatsNew` shows the notes on a fresh install and
-once when `WHATS_NEW_NOTES_VERSION` exceeds the saved `whatsNewNotesVersion`. A new Play build
-alone leaves the dialog closed. Older builds saved only a build code, so a positive `whatsNewVer`
-counts as having seen the original notes (revision 1). Riders can always reopen **Help → What's New**.
+On every track, [HelpViewModel][helpvm] shows What's New on a fresh install and when the
+fingerprint of the English notes differs from the one saved at the last showing. The dialog
+uses the rider's language. A build number change, a language switch or a translation-only edit
+leaves it closed. Riders can always reopen **Help → What's New**.
+
+For upgrades from builds that recorded only a version, the app treats the 26.4.2 notes as
+already seen. The fingerprint of that release is a fixed migration value.
 
 [playreadme]: ../onebusaway-android/src/oba/play/README.md
 [helpvm]: ../onebusaway-android/src/main/java/org/onebusaway/android/ui/home/help/HelpViewModel.kt

@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import org.onebusaway.android.BuildConfig
 import org.onebusaway.android.R
 import org.onebusaway.android.preferences.PreferencesRepository
 import org.onebusaway.android.region.RegionRepository
@@ -55,7 +54,7 @@ data class HelpUiState(
 
 /**
  * Owns the help / what's-new / legend dialogs as a feature module (mirrors the other home feature
- * modules). Holds the dialog state, the what's-new version check, and the region-derived Twitter URL;
+ * modules). Holds the dialog state, the what's-new content check, and the region-derived Twitter URL;
  * the menu *actions* that do things (reset tutorials, agencies, open the Twitter URL, contact us) are
  * genuine Activity operations and stay in HomeActivity, reached via the `onHelpAction` callback
  * [HelpFeature] forwards.
@@ -63,7 +62,8 @@ data class HelpUiState(
 @HiltViewModel
 class HelpViewModel @Inject constructor(
     private val prefs: PreferencesRepository,
-    private val regionRepository: RegionRepository
+    private val regionRepository: RegionRepository,
+    private val notes: WhatsNewNotes
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HelpUiState())
@@ -152,10 +152,9 @@ class HelpViewModel @Inject constructor(
 
     fun arrivalDisplayStart(): ArrivalDisplayMode = if (prefs.getString(ArrivalDisplayMode.PREFERENCE_KEY, null) == null) ArrivalDisplayMode.TIME else prefs.arrivalDisplayDefault()
 
-    // Keep the source across launches before What's New advances its marker, so deferring a
-    // choice neither loses upgrade eligibility nor opts a fresh install in.
+    // Layout eligibility comes from the original build code, independent of the release notes.
     private fun captureMigrationSource(): Int = prefs.getInt(LAYOUT_MIGRATION_SOURCE_VERSION, -1).takeUnless { it == -1 }
-        ?: prefs.getInt(WHATS_NEW_VER, 0).also { prefs.setInt(LAYOUT_MIGRATION_SOURCE_VERSION, it) }
+        ?: prefs.getInt(LEGACY_WHATS_NEW_VER, 0).also { prefs.setInt(LAYOUT_MIGRATION_SOURCE_VERSION, it) }
 
     fun showWhatsNew() = _state.update { it.copy(dialog = HelpDialog.WhatsNew) }
 
@@ -178,25 +177,32 @@ class HelpViewModel @Inject constructor(
         dismiss()
     }
 
-    /**
-     * Show "What's New" if a newer version was just installed; returns whether it was (the activity uses
-     * that to refresh the region-gated drawer items).
-     */
-    fun maybeAutoShowWhatsNew(): Boolean {
-        val newVer = BuildConfig.VERSION_CODE
-        if (prefs.getInt(WHATS_NEW_VER, 0) < newVer) {
-            showWhatsNew()
-            prefs.setInt(WHATS_NEW_VER, newVer)
-            return true
-        }
-        return false
+    /** Show the notes on first install and when the English text changes. */
+    private fun maybeAutoShowWhatsNew(): Boolean {
+        val previous = prefs.getString(WHATS_NEW_FINGERPRINT, null)
+        if (previous == notes.fingerprint) return false
+
+        // Older builds saved no text. Seed the fingerprint without repeating the 26.4.x notes,
+        // but show new content even if the rider skipped the first build with this migration.
+        val alreadyShown = previous == null &&
+            notes.fingerprint == LEGACY_NOTES_FINGERPRINT &&
+            (prefs.getInt(LEGACY_WHATS_NEW_VER, 0) > 0 || prefs.getInt(LEGACY_NOTES_REVISION, 0) > 0)
+        prefs.setString(WHATS_NEW_FINGERPRINT, notes.fingerprint)
+        if (alreadyShown) return false
+
+        showWhatsNew()
+        return true
     }
 
     companion object {
         /** Fallback Twitter/X URL when the current region defines none (ported from HomeActivity). */
         const val TWITTER_URL = "http://mobile.twitter.com/onebusaway"
 
-        private const val WHATS_NEW_VER = "whatsNewVer"
+        // Fixed migration baseline: SHA-256 of the rendered English main_help_whatsnew in 26.4.2.
+        private const val LEGACY_NOTES_FINGERPRINT = "31b695a31d8bc498c48aa85c1869404f7dfc1b6156d25055f4d09439c3933c86"
+        private const val WHATS_NEW_FINGERPRINT = "whatsNewNotesFingerprint"
+        private const val LEGACY_WHATS_NEW_VER = "whatsNewVer"
+        private const val LEGACY_NOTES_REVISION = "whatsNewNotesVersion"
         private const val LAYOUT_MIGRATION_SOURCE_VERSION = "post_26_2_1_layout_migration_source_version"
     }
 }

@@ -254,7 +254,7 @@
     <string name="main_changelocationmode">Le attuali impostazioni di localizzazione del dispositivo non consentono di rilevare una posizione accurata. Potresti non ricevere notifiche in prossimità della destinazione. Desideri cambiare la “Modalità localizzazione” in “Alta precisione”?</string>
 
     <!-- Stop Details -->
-    <string name="stop_details_code">Fermata # %1$s</string>
+    <string name="stop_details_code">Fermata #%1$s</string>
 
     <!-- Arrival Time Style B -->
 

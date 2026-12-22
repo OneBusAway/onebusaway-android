@@ -65,6 +65,7 @@ fun SearchableTopAppBar(
     title: @Composable () -> Unit,
     onBack: () -> Unit,
     onSearch: (String) -> Unit,
+    modifier: Modifier = Modifier,
     extendedTitle: (@Composable () -> Unit)? = null,
     content: @Composable RowScope.() -> Unit = {}
 ) {
@@ -74,7 +75,7 @@ fun SearchableTopAppBar(
     BackHandler(enabled = searching) { searching = false }
     LaunchedEffect(searching) { if (searching) focus.requestFocus() }
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    Column(Modifier.background(containerColor)) {
+    Column(modifier.background(containerColor)) {
         TopAppBar(
             title = {
                 if (searching) {

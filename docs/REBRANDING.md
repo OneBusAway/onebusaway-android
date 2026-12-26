@@ -314,6 +314,7 @@ When `USE_FIXED_REGION` is `false`, the `FIXED_REGION_*` fields are unread; leav
   ```properties
   Pelias_newBrandName=YOUR_API_KEY
   ```
+  With `ObaGeocoder_newBrandName=YOUR_API_KEY` as well, the app asks [OneBusAway's geocoder](https://github.com/OneBusAway/geocoder) first. It only knows the United States.
 * `false` - Uses the [Google Places SDK](https://developers.google.com/places/android-sdk/intro). Requires a Google Maps Platform billing account.
 
 ## Examples

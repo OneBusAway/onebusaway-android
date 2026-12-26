@@ -27,6 +27,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import org.onebusaway.android.BuildConfig
 import org.onebusaway.android.api.contract.BikeWebService
+import org.onebusaway.android.api.contract.ObaGeocoderWebService
 import org.onebusaway.android.api.contract.OtpWebService
 import org.onebusaway.android.api.contract.PushRegistrationWebService
 import org.onebusaway.android.api.contract.RegionsWebService
@@ -134,6 +135,19 @@ object NetworkModule {
     fun providePushRegistrationWebService(json: Json): PushRegistrationWebService = plainRetrofit(json).create(PushRegistrationWebService::class.java)
 
     /**
+     * The client for OneBusAway's own geocoder: one fixed host, so a plain client without
+     * [ApiParamsInterceptor]. It gives up early, as someone is waiting and
+     * there is another geocoder to ask in the same time.
+     */
+    @Provides
+    @Singleton
+    fun provideObaGeocoderWebService(json: Json): ObaGeocoderWebService = plainRetrofit(
+        json,
+        plainClient { callTimeout(GEOCODER_TIMEOUT_SECONDS, TimeUnit.SECONDS) },
+        "https://geocoder.onebusaway.org/"
+    ).create(ObaGeocoderWebService::class.java)
+
+    /**
      * The OpenTripPlanner trip-planner client. Like [provideBikeWebService] it targets the region's OTP
      * host via absolute `@Url`, so it uses a plain client without [ApiParamsInterceptor] — but with the
      * longer [otpTimeoutClient] timeouts (OTP servers can be slow).
@@ -182,13 +196,18 @@ object NetworkModule {
 
     /**
      * A Retrofit built on a plain [client] (defaults to [plainClient]) for services that pass an
-     * absolute `@Url` per call rather than relying on the region host rewrite.
+     * absolute `@Url` per call rather than relying on the region host rewrite, or that have one [baseUrl].
      */
-    private fun plainRetrofit(json: Json, client: OkHttpClient = plainClient()): Retrofit = Retrofit.Builder()
-        .baseUrl("https://localhost/")
+    private fun plainRetrofit(
+        json: Json,
+        client: OkHttpClient = plainClient(),
+        baseUrl: String = "https://localhost/"
+    ): Retrofit = Retrofit.Builder()
+        .baseUrl(baseUrl)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 
     private const val OTP_TIMEOUT_SECONDS = 15L
+    private const val GEOCODER_TIMEOUT_SECONDS = 2L
 }

@@ -76,6 +76,13 @@ Pelias_oba=XXXXXX
 ...where `XXXXXX` is your API key. The suffix names the brand, so `Pelias_agencyX` sets the key for
 the `agencyX` flavor.
 
+With a key for [OneBusAway's own geocoder](https://github.com/OneBusAway/geocoder) the app asks that one first,
+and Pelias only when it finds nothing or fails. It is optional, and goes in the same file:
+
+```
+ObaGeocoder_oba=XXXXXX
+```
+
 ## Before you open a pull request
 
 See the [Contributing Guide](../.github/CONTRIBUTING.md#before-you-open-a-pull-request) for the

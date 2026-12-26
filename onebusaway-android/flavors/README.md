@@ -108,6 +108,12 @@ Use [Android Asset Studio](http://romannurik.github.io/AndroidAssetStudio/icons-
 - xxhdpi (144x144)
 - xxxhdpi (192x192)
 
+Those bitmaps only cover Android 7.1 and below. On Android 8.0 and up a brand without its own adaptive
+icon shows OneBusAway's, so also add `mipmap-anydpi-v26/ic_launcher.xml`. Its background can be
+`@color/ic_launcher_background` from your `colors.xml`; the colour has no effect without this file. If
+you reuse the name `ic_launcher_foreground`, put it in `drawable-v24/`, or the default one overrides it.
+See `src/kiedybus/res/` for an example.
+
 ### Step 4: Add Firebase Configuration (Optional)
 
 Add your app's Firebase client info to `google-services.json`. See [`REBRANDING.md`](../../docs/REBRANDING.md) for detailed instructions.

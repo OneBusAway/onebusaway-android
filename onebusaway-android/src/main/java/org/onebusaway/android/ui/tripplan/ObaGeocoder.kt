@@ -40,7 +40,7 @@ class ObaGeocoder(private val service: ObaGeocoderWebService, private val apiKey
             bbox = span?.let { "${it.minLon},${it.minLat},${it.maxLon},${it.maxLat}" },
             lat = span?.centerLat,
             lng = span?.centerLon
-        ).places.map { TripEndpoint.Geocoded(it.name, it.location.lat, it.location.lng) }
+        ).places.map { TripEndpoint.Geocoded(it.name, it.location.lat, it.location.lng, it.isTransit) }
     }
 
     /** The short name of the place at a point, or null. Throws as [suggest] does. */

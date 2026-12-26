@@ -50,7 +50,7 @@ interface ObaGeocoderWebService {
 data class ObaGeocoderPlaces(val places: List<Place>) {
 
     @Serializable
-    data class Place(val name: String, val location: Location)
+    data class Place(val name: String, val location: Location, val isTransit: Boolean = false)
 
     @Serializable
     data class Location(val lat: Double, val lng: Double)

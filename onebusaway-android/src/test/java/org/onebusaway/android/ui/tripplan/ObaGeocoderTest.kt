@@ -67,10 +67,16 @@ class ObaGeocoderTest {
     fun `suggests places in the region`() = runTest {
         // A locale-formatted "47,5" would add numbers to the bbox.
         Locale.setDefault(Locale.GERMANY)
-        body = """{"places":[{"name":"Space Needle, Seattle","location":{"lat":47.62,"lng":-122.35}}]}"""
+        body = """{"places":[
+            {"name":"Space Needle, Seattle","location":{"lat":47.62,"lng":-122.35}},
+            {"name":"Westlake, Seattle","location":{"lat":47.61,"lng":-122.33},"isTransit":true}
+        ]}"""
         val span = RegionSpan(latSpan = 1.0, lonSpan = 2.0, centerLat = 47.5, centerLon = -122.25)
         assertEquals(
-            listOf(TripEndpoint.Geocoded("Space Needle, Seattle", 47.62, -122.35)),
+            listOf(
+                TripEndpoint.Geocoded("Space Needle, Seattle", 47.62, -122.35),
+                TripEndpoint.Geocoded("Westlake, Seattle", 47.61, -122.33, isTransit = true)
+            ),
             geocoder.suggest("400 Broad St & 5th", span)
         )
         val url = asked.single().url

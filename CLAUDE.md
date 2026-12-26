@@ -134,6 +134,7 @@ Add to `onebusaway-android/gradle.properties`:
 ```
 Pelias_oba=YOUR_API_KEY
 ```
+With `ObaGeocoder_oba=YOUR_API_KEY` too, `GeocodeRepository` asks OneBusAway's own geocoder first and Pelias after it.
 
 ### Release Builds
 Create `secure.properties` with keystore info and reference it in `onebusaway-android/gradle.properties`:

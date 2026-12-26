@@ -36,3 +36,11 @@ if (flavorsDir.exists()) {
         }
     }
 }
+
+// The key of each brand for OneBusAway's own geocoder, from the -PObaGeocoder_<flavor> gradle property. It is
+// set here and not in the brand files, so that a brand that doesn't use it needs nothing.
+android.productFlavors.matching { it.dimension == "brand" }.all { flavor ->
+    def keyName = "ObaGeocoder_" + flavor.name
+    def key = project.hasProperty(keyName) ? project.property(keyName) : ""
+    buildConfigField "String", "OBA_GEOCODER_API_KEY", "\"" + key + "\""
+}

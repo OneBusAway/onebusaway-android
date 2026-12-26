@@ -136,7 +136,8 @@ object NetworkModule {
 
     /**
      * The client for OneBusAway's own geocoder: one fixed host, so a plain client without
-     * [ApiParamsInterceptor]. It gives up early, as someone is typing and there is another geocoder to ask.
+     * [ApiParamsInterceptor]. It gives up early, as someone is waiting and
+     * there is another geocoder to ask in the same time.
      */
     @Provides
     @Singleton
@@ -208,5 +209,5 @@ object NetworkModule {
         .build()
 
     private const val OTP_TIMEOUT_SECONDS = 15L
-    private const val GEOCODER_TIMEOUT_SECONDS = 4L
+    private const val GEOCODER_TIMEOUT_SECONDS = 2L
 }

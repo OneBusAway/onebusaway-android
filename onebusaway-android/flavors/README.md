@@ -20,17 +20,18 @@ flavors/
 
 ### Step 1: Create Your Flavor Configuration
 
-Copy `agencyX.gradle` (for multi-region) or `agencyY.gradle` (for fixed-region) and rename it to your brand name:
+Run the commands in this guide from the repository root. Start with `agencyX.gradle` for a
+multi-region brand or `agencyY.gradle` for a fixed region.
 
 ```bash
-cp flavors/agencyX.gradle flavors/mybrand.gradle
+cp onebusaway-android/flavors/agencyX.gradle onebusaway-android/flavors/mybrand.gradle
 ```
 
 Edit the file and update:
 
 1. **Flavor name** - Change `agencyX {` to `mybrand {`
 2. **Application ID** - Your unique package name (e.g., `com.mybrand.transit`)
-3. **Pelias key reference** - Update `getPeliasKey(name)` (or use empty string)
+3. **Pelias key reference** - Use `getPeliasKey("mybrand")` to read your brand's property.
 4. **Region settings** - Set `USE_FIXED_REGION` and related fields
 5. **Deep-link scheme** (optional) - Every brand answers to the shared `onebusaway://` scheme. If
    yours also needs its own (as `kiedybus.gradle` does), set the `deepLinkScheme` manifest
@@ -39,7 +40,7 @@ Edit the file and update:
 
 ### Step 2: Create Resource Directory
 
-Create minimal resources in `src/mybrand/res/`:
+Create your resources under `onebusaway-android/src/mybrand/res/`.
 
 ```
 src/mybrand/
@@ -47,10 +48,10 @@ src/mybrand/
     ├── values/
     │   ├── strings.xml          # Just app_name (required)
     │   ├── colors.xml           # Theme colors (required)
-    │   └── do_not_translate.xml # API keys, URLs (required)
-    └── mipmap-*/
+    │   └── do_not_translate.xml # Maps key and regions URL overrides
+    ├── mipmap-*/
     │   ├── ic_launcher.png      # App icon (all densities)
-    │   └── ic_launcher_round.png
+    │   └── ic_launcher_round.png # Optional
     └── values-night/
         └── colors.xml          # Theme colors (required)
 ```
@@ -68,27 +69,47 @@ That's it! All other branded strings use `%1$s` placeholders that automatically 
 
 **Note:** A few strings are referenced directly in XML layout files and cannot use placeholders (the placeholder would display as literal text). These strings are handled programmatically in the Java code to support the app name substitution. You don't need to do anything special for these.
 
-#### colors.xml
+#### Material 3 colors for light and dark themes
+
+Changing `brand_color` alone leaves the default Material 3 colors on Compose screens.
+Start with Agency X's [light palette](../src/agencyX/res/values/colors.xml) and
+[dark palette](../src/agencyX/res/values-night/colors.xml).
+
+```bash
+mkdir -p onebusaway-android/src/mybrand/res/values onebusaway-android/src/mybrand/res/values-night
+cp onebusaway-android/src/agencyX/res/values/colors.xml onebusaway-android/src/mybrand/res/values/
+cp onebusaway-android/src/agencyX/res/values-night/colors.xml onebusaway-android/src/mybrand/res/values-night/
+```
+
+Generate both palettes with [Material Theme Builder](https://material-foundation.github.io/material-theme-builder).
+Keep the sample resource names and replace the values in each file. Update each background
+with its foreground (for example, `md_theme_primary` with `md_theme_onPrimary`), including
+the primary and secondary container pairs. Set the surface tiers from
+`md_theme_surfaceContainerLowest` through `md_theme_surfaceContainerHighest`.
+
+In `values/colors.xml`, also update `brand_color`, `brand_color_dark`, `theme_muted`,
+`theme_accent` and `tutorial_background`. Agency X uses `#904A42` for `md_theme_primary`
+in light mode and `#FFB4A9` in dark mode. Both palettes inherit the error colors from `main`.
+Switch the device between light and dark mode and check text contrast on buttons and cards.
+
+If your adaptive icon references `@color/ic_launcher_background`, add a background color
+inside `<resources>` in `values/colors.xml`. The Agency X palette omits this entry, so
+the icon would otherwise keep the default green background.
 
 ```xml
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="brand_color">#YOUR_PRIMARY_COLOR</color>
-    <color name="brand_color_dark">#YOUR_DARK_COLOR</color>
-    <color name="theme_muted">#YOUR_MUTED_COLOR</color>
-    <color name="theme_accent">#YOUR_ACCENT_COLOR</color>
-    <!-- Primary color with a "df" alpha prefix (~87% opaque) -->
-    <color name="tutorial_background">#dfYOUR_PRIMARY_COLOR</color>
-    <color name="ic_launcher_background">#YOUR_PRIMARY_COLOR</color>
-</resources>
+<color name="ic_launcher_background">#904A42</color>
 ```
 
 Do **not** override the `stop_info_*` colors. They encode schedule deviation (early / on time /
 late / no real-time), which is semantic rather than brand identity, and they are intentionally
 independent of `brand_color` so a brand hue can never collide two states into the same color.
-To override material 3 colors, please checkout the [theme builder](https://material-foundation.github.io/material-theme-builder).
 
 #### do_not_translate.xml
+
+If you omit `apiv2_key`, Android inherits it from `src/main/res/values/donottranslate.xml`,
+as [KiedyBus](../src/kiedybus/res/values/do_not_translate.xml) does. The inherited key may
+not authorize your application ID. For Google Maps, supply your own key for your package
+and signing certificate. Override `regions_api_url` only for a custom regions directory.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -100,6 +121,9 @@ To override material 3 colors, please checkout the [theme builder](https://mater
 ```
 
 ### Step 3: Generate Launcher Icons
+
+Agency X and Agency Y supply `ic_launcher.png` for each density. KiedyBus also provides
+the optional `ic_launcher_round.png`.
 
 Use [Android Asset Studio](http://romannurik.github.io/AndroidAssetStudio/icons-launcher.html) to generate icons for all densities:
 - mdpi (48x48)
@@ -126,12 +150,23 @@ The keys cannot be used by other apps or for server-side access.
 
 ## Configuration Reference
 
+### Trip planning and arrivals
+
+The samples declare `USE_PELIAS_GEOCODING`, but the trip planner chooses the geocoder
+by checking whether `PELIAS_API_KEY` is empty. To use Pelias, set `Pelias_mybrand` in
+`onebusaway-android/gradle.properties`. Without a key, the app uses Android's `Geocoder`.
+
+The old `ARRIVAL_INFO_STYLE` field is retired. Riders choose Time or Route in Settings.
+
 ### Multi-Region Configuration (like `agencyX.gradle`)
 
 ```groovy
 buildConfigField "boolean", "USE_FIXED_REGION", "false"
-// All FIXED_REGION_* fields should be null or placeholder values
+// Keep the FIXED_REGION_* declarations so BuildConfig compiles.
 ```
+
+The regions directory supplies the settings. Even the populated `FIXED_REGION_*`
+values in `kiedybus.gradle` are unused while `USE_FIXED_REGION` is false.
 
 ### Fixed-Region Configuration (like `agencyY.gradle`)
 
@@ -150,6 +185,10 @@ first launch. The rest degrade quietly instead of crashing, which is worse to de
 `FIXED_REGION_OBA_BASE_URL` installs cleanly and then can't load anything. `FIXED_REGION_OPEN311_*`
 is genuinely optional — a brand with no Open311 endpoint leaves the base URL `null` and gets a
 region with no Open311 servers.
+
+Set `FIXED_REGION_SIDECAR_BASE_URL` and `FIXED_REGION_PLAUSIBLE_ANALYTICS_SERVER_URL`
+only if the region uses those services. Keep each unused endpoint set to `"null"` in
+the Gradle declaration, as in [agencyY.gradle](agencyY.gradle).
 
 ## Benefits of This Architecture
 

@@ -68,7 +68,7 @@ android.productFlavors {
         applicationId "com.newbrandname.android"  // Your unique package name
         manifestPlaceholders = [databaseAuthority: applicationId.toString() + '.provider',
                                 deepLinkScheme: "newbrandname"]  // Optional: your own URL scheme
-        buildConfigField "int", "ARRIVAL_INFO_STYLE", "0"
+        buildConfigField "String", "PELIAS_API_KEY", "\"" + getPeliasKey("newBrandName") + "\""
         buildConfigField "boolean", "USE_FIXED_REGION", "false"  // or "true" for single-region
         // ... other configuration options
     }
@@ -87,10 +87,10 @@ src/newBrandName/
     ├── values/
     │   ├── strings.xml          # App name (required)
     │   ├── colors.xml           # Theme colors (required)
-    │   └── do_not_translate.xml # API keys, URLs (required)
-    └── mipmap-*/
+    │   └── do_not_translate.xml # Maps key and regions URL overrides
+    ├── mipmap-*/
     │   ├── ic_launcher.png      # App icon (all densities)
-    │   └── ic_launcher_round.png
+    │   └── ic_launcher_round.png # Optional
     └── values-night/
         └── colors.xml          # Dark Theme colors (required)
 ```
@@ -112,26 +112,17 @@ All other branded strings use `%1$s` placeholders that automatically substitute 
 
 #### colors.xml
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="brand_color">#YOUR_PRIMARY_COLOR</color>
-    <color name="brand_color_dark">#YOUR_DARK_COLOR</color>
-    <color name="theme_muted">#YOUR_MUTED_COLOR</color>
-    <color name="theme_accent">#YOUR_ACCENT_COLOR</color>
-    <!-- Primary color with a "df" alpha prefix (~87% opaque) -->
-    <color name="tutorial_background">#dfYOUR_PRIMARY_COLOR</color>
-    <color name="ic_launcher_background">#YOUR_PRIMARY_COLOR</color>
-</resources>
-```
-
-Do **not** override the `stop_info_*` colors. They encode schedule deviation (early / on time /
-late / no real-time), which is semantic rather than brand identity, and they are intentionally
-independent of `brand_color` so a brand hue can never collide two states into the same color.
-
-To override material 3 colors, please checkout the [theme builder](https://material-foundation.github.io/material-theme-builder).
+Copy both the [light](../onebusaway-android/src/agencyX/res/values/colors.xml) and
+[dark](../onebusaway-android/src/agencyX/res/values-night/colors.xml) palettes into the
+matching resource directories for your brand. Compose builds its color scheme from
+the `md_theme_*` resources. Follow the
+[Material 3 color instructions](../onebusaway-android/flavors/README.md#material-3-colors-for-light-and-dark-themes)
+to customize both palettes while preserving the shared schedule-deviation colors.
 
 #### do_not_translate.xml
+
+A missing `apiv2_key` inherits the value in `src/main/res/values/donottranslate.xml`.
+For Google Maps, configure a key for your own application as described in Step 5.
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -296,25 +287,23 @@ The migration picker is offered only when the recorded previous release is 26.1.
 * `false` - The app works across various regions defined in the Regions API (recommended for most brands)
 * `true` - The app is fixed to the region information provided in the flavor configuration
 
-**When `USE_FIXED_REGION` is `true`, `FIXED_REGION_NAME` is required** - it is the one
-`FIXED_REGION_*` field the app cannot start without, and leaving it `null` (the value every
-multi-region flavor uses) crashes on the first launch. Every other `FIXED_REGION_*` field is
-optional in the sense that it will not crash: `FIXED_REGION_OBA_BASE_URL` in particular is
-*silently* accepted as `null`, which builds and installs fine and then simply cannot reach a
-server — so set it too, and set the bounds, or the fixed region will not work.
+**When `USE_FIXED_REGION` is `true`, `FIXED_REGION_NAME` is required.** Leaving it
+`null` crashes the app on first launch. Set `FIXED_REGION_OBA_BASE_URL` and the
+region bounds too. A missing base URL lets the app launch but leaves it unable to
+reach the server.
 
-When `USE_FIXED_REGION` is `false`, the `FIXED_REGION_*` fields are unread; leave them `null` as
-`agencyX.gradle` does.
+When `USE_FIXED_REGION` is `false`, keep the `FIXED_REGION_*` declarations and use the
+placeholder values from `agencyX.gradle`. The app reads the regions directory instead.
 
 ### Geocoding Provider
 
-`USE_PELIAS_GEOCODING` - Controls which service is used for searching origins and destinations in trip planning:
+The trip planner uses Pelias when `PELIAS_API_KEY` is nonempty and Android's `Geocoder`
+otherwise. Changing `USE_PELIAS_GEOCODING` alone has no effect. For the flavor above,
+set the following property in `onebusaway-android/gradle.properties`.
 
-* `true` - Uses the [Pelias geocoder](https://github.com/pelias/pelias) (configured for [geocode.earth](https://geocode.earth/) by default). Requires a Pelias API key in `gradle.properties`:
-  ```properties
-  Pelias_newBrandName=YOUR_API_KEY
-  ```
-* `false` - Uses the [Google Places SDK](https://developers.google.com/places/android-sdk/intro). Requires a Google Maps Platform billing account.
+```properties
+Pelias_newBrandName=YOUR_API_KEY
+```
 
 ## Examples
 

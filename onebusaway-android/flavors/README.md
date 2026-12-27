@@ -114,9 +114,8 @@ and signing certificate. Override `regions_api_url` only for a custom regions di
 
 ### Step 3: Generate Launcher Icons
 
-Agency X and Agency Y supply `ic_launcher.png` for each density. KiedyBus also provides the optional
-`ic_launcher_round.png`. Check the adaptive icon in `src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
-as well. Override its background, foreground and monochrome resources for your brand.
+Agency X and Agency Y supply `ic_launcher.png` for each density. KiedyBus also provides
+the optional `ic_launcher_round.png`.
 
 Use [Android Asset Studio](http://romannurik.github.io/AndroidAssetStudio/icons-launcher.html) to generate icons for all densities:
 - mdpi (48x48)

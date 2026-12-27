@@ -92,6 +92,14 @@ In `values/colors.xml`, also update `brand_color`, `brand_color_dark`, `theme_mu
 in light mode and `#FFB4A9` in dark mode. Both palettes inherit the error colors from `main`.
 Switch the device between light and dark mode and check text contrast on buttons and cards.
 
+If your adaptive icon references `@color/ic_launcher_background`, add a background color
+inside `<resources>` in `values/colors.xml`. The Agency X palette omits this entry, so
+the icon would otherwise keep the default green background.
+
+```xml
+<color name="ic_launcher_background">#904A42</color>
+```
+
 Do **not** override the `stop_info_*` colors. They encode schedule deviation (early / on time /
 late / no real-time), which is semantic rather than brand identity, and they are intentionally
 independent of `brand_color` so a brand hue can never collide two states into the same color.

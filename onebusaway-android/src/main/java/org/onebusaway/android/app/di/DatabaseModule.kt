@@ -28,6 +28,7 @@ import org.onebusaway.android.database.MIGRATION_10_11
 import org.onebusaway.android.database.MIGRATION_11_12
 import org.onebusaway.android.database.MIGRATION_12_13
 import org.onebusaway.android.database.MIGRATION_13_14
+import org.onebusaway.android.database.MIGRATION_14_15
 import org.onebusaway.android.database.MIGRATION_1_2
 import org.onebusaway.android.database.MIGRATION_2_3
 import org.onebusaway.android.database.MIGRATION_3_4
@@ -47,6 +48,7 @@ import org.onebusaway.android.database.oba.PinnedTripDao
 import org.onebusaway.android.database.oba.RegionDao
 import org.onebusaway.android.database.oba.RouteDao
 import org.onebusaway.android.database.oba.ServiceAlertDao
+import org.onebusaway.android.database.oba.StopArrivalDepartureFilterDao
 import org.onebusaway.android.database.oba.StopDao
 import org.onebusaway.android.database.oba.StopHiddenRouteDao
 import org.onebusaway.android.database.oba.TripDao
@@ -85,7 +87,8 @@ object DatabaseModule {
         MIGRATION_10_11,
         MIGRATION_11_12,
         MIGRATION_12_13,
-        MIGRATION_13_14
+        MIGRATION_13_14,
+        MIGRATION_14_15
     ).build()
 
     @Provides
@@ -117,6 +120,9 @@ object DatabaseModule {
 
     @Provides
     fun provideStopHiddenRouteDao(db: AppDatabase): StopHiddenRouteDao = db.stopHiddenRouteDao()
+
+    @Provides
+    fun provideStopArrivalDepartureFilterDao(db: AppDatabase): StopArrivalDepartureFilterDao = db.stopArrivalDepartureFilterDao()
 
     @Provides
     fun provideStudiesDao(db: AppDatabase): StudiesDao = db.studiesDao()

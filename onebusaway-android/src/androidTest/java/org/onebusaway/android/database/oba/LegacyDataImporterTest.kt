@@ -186,6 +186,7 @@ class LegacyDataImporterTest {
         room.studiesDao().insertStudy(Study(1, "Stale", "Old", false))
         room.surveysDao().insertSurvey(Survey(1, 1, "Stale Survey", 0))
         room.alertsDao().insertAlert(AlertEntity("stale-alert"))
+        room.stopArrivalDepartureFilterDao().put(StopArrivalDepartureFilterRecord("stale-stop", "ARRIVALS"))
 
         // The seeded file already holds the 11 legacy tables; add the survey + alert tables so it looks
         // like a full Room-format backup (byte copy of the unified AppDatabase file).
@@ -216,6 +217,25 @@ class LegacyDataImporterTest {
         assertEquals(3, scalarInt("SELECT survey_id FROM surveys LIMIT 1"))
         assertEquals(1, count("alerts"))
         assertEquals("a1", scalarStr("SELECT id FROM alerts LIMIT 1"))
+        // A table absent from an older Room backup is still cleared (whole-DB replace semantics).
+        assertEquals(0, count("stop_arrival_departure_filters"))
+    }
+
+    @Test
+    fun importRoomBackup_replacesStopArrivalDepartureFilters() = runBlocking {
+        // A stale live filter that the backup must replace.
+        room.stopArrivalDepartureFilterDao().put(StopArrivalDepartureFilterRecord("stale-stop", "ARRIVALS"))
+
+        SQLiteDatabase.openDatabase(legacyFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("CREATE TABLE stop_arrival_departure_filters (stop_id TEXT PRIMARY KEY, filter TEXT)")
+            db.execSQL("INSERT INTO stop_arrival_departure_filters VALUES ('1_100', 'DEPARTURES')")
+        }
+
+        importer.importRoomBackupFrom(legacyFile)
+
+        assertEquals(1, count("stop_arrival_departure_filters"))
+        assertEquals("DEPARTURES", scalarStr("SELECT filter FROM stop_arrival_departure_filters WHERE stop_id='1_100'"))
+        assertEquals(0, scalarInt("SELECT count(*) FROM stop_arrival_departure_filters WHERE stop_id='stale-stop'"))
     }
 
     @Test

@@ -22,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -43,6 +44,8 @@ import org.onebusaway.android.database.oba.ImportGate
 import org.onebusaway.android.database.oba.RouteFavorites
 import org.onebusaway.android.database.oba.ServiceAlertDao
 import org.onebusaway.android.database.oba.ServiceAlertRecord
+import org.onebusaway.android.database.oba.StopArrivalDepartureFilterDao
+import org.onebusaway.android.database.oba.StopArrivalDepartureFilterRecord
 import org.onebusaway.android.database.oba.StopDao
 import org.onebusaway.android.database.oba.StopHiddenRouteDao
 import org.onebusaway.android.database.oba.StopHiddenRouteRecord
@@ -198,6 +201,24 @@ class DefaultArrivalsRepositoryTest {
         }
     }
 
+    /** An in-memory [StopArrivalDepartureFilterDao]; absent means no filter (both). */
+    private class FakeStopArrivalDepartureFilterDao : StopArrivalDepartureFilterDao {
+        val filters = mutableMapOf<String, String>()
+        private val flows = mutableMapOf<String, kotlinx.coroutines.flow.MutableStateFlow<String?>>()
+
+        override fun observeFilter(stopId: String): Flow<String?> = flows.getOrPut(stopId) { kotlinx.coroutines.flow.MutableStateFlow(null) }
+
+        override suspend fun put(row: StopArrivalDepartureFilterRecord) {
+            filters[row.stopId] = row.filter
+            flows.getOrPut(row.stopId) { kotlinx.coroutines.flow.MutableStateFlow(null) }.value = row.filter
+        }
+
+        override suspend fun clear(stopId: String) {
+            filters.remove(stopId)
+            flows.getOrPut(stopId) { kotlinx.coroutines.flow.MutableStateFlow(null) }.value = null
+        }
+    }
+
     private object NoopImportGate : ImportGate {
         override suspend fun awaitReady() {}
         override fun start() {}
@@ -234,7 +255,8 @@ class DefaultArrivalsRepositoryTest {
         stopDao: FakeStopDao = FakeStopDao(),
         clock: FakeElapsedClock = FakeElapsedClock(),
         demoMode: FakeDemoModeState = FakeDemoModeState(),
-        hiddenRoutes: FakeStopHiddenRouteDao = FakeStopHiddenRouteDao()
+        hiddenRoutes: FakeStopHiddenRouteDao = FakeStopHiddenRouteDao(),
+        arrivalDepartureFilters: FakeStopArrivalDepartureFilterDao = FakeStopArrivalDepartureFilterDao()
     ) = DefaultArrivalsRepository(
         regionRepository = FakeRegionRepository(),
         stopArrivals = dataSource,
@@ -242,6 +264,7 @@ class DefaultArrivalsRepositoryTest {
         stopDao = stopDao,
         routeFavorites = FakeRouteFavorites(),
         hiddenRoutes = hiddenRoutes,
+        arrivalDepartureFilters = arrivalDepartureFilters,
         importGate = NoopImportGate,
         preferences = FakePreferencesRepository(),
         display = FakeArrivalsDisplay(),
@@ -446,6 +469,24 @@ class DefaultArrivalsRepositoryTest {
         repository.getArrivals(STOP_ID, 65).getOrThrow()
 
         assertEquals(listOf(STOP_ID), stopDao.markStopUsedCalls)
+    }
+
+    @Test
+    fun `the arrivals departures filter is stored per stop and clearing it returns both`() = runTest {
+        val arrivalDepartureFilters = FakeStopArrivalDepartureFilterDao()
+        val repository = repository(FakeStopArrivalsDataSource(), arrivalDepartureFilters = arrivalDepartureFilters)
+
+        assertEquals(ArrivalDepartureFilter.BOTH, repository.arrivalDepartureFilter(STOP_ID).first())
+
+        repository.setArrivalDepartureFilter(STOP_ID, ArrivalDepartureFilter.DEPARTURES)
+
+        assertEquals("DEPARTURES", arrivalDepartureFilters.filters[STOP_ID])
+        assertEquals(ArrivalDepartureFilter.DEPARTURES, repository.arrivalDepartureFilter(STOP_ID).first())
+
+        repository.setArrivalDepartureFilter(STOP_ID, ArrivalDepartureFilter.BOTH)
+
+        assertNull(arrivalDepartureFilters.filters[STOP_ID])
+        assertEquals(ArrivalDepartureFilter.BOTH, repository.arrivalDepartureFilter(STOP_ID).first())
     }
 
     // --- The stale-fallback path ------------------------------------------------------------------

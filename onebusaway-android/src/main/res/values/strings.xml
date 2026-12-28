@@ -272,6 +272,16 @@
     <string name="stop_info_service_alerts">Service alerts</string>
     <string name="stop_info_recenter">Recenter map on stop</string>
     <string name="stop_info_nodata_minutes">No arrivals in the next %1$d min.</string>
+    <!-- Departures-only variant of the empty-board messages above (#851). -->
+    <string name="stop_info_nodepartures_minutes">No departures in the next %1$d min.</string>
+    <plurals name="stop_info_nodepartures_hours_minutes">
+        <item quantity="one">No departures in the next 1 hour and %1$d min.</item>
+        <!-- Entire element below should be on a single line if XML is reformatted - see #99 -->
+        <item quantity="other">No departures in the next
+            <xliff:g id="count">%2$d</xliff:g>
+            hours and %1$d min.
+        </item>
+    </plurals>
     <string name="stop_info_nodata_minutes_short_format">%1$d+ min</string>
     <plurals name="stop_info_nodata_hours_minutes">
         <item quantity="one">No arrivals in the next 1 hour and %1$d min.</item>
@@ -474,6 +484,16 @@
         <item quantity="one">%1$d route hidden</item>
         <item quantity="other"><xliff:g id="count">%1$d</xliff:g> routes hidden</item>
     </plurals>
+    <!-- The per-stop arrivals/departures filter (#851): row-menu item, dialog title and options, and
+         the footnote shown while a one-sided filter is active. -->
+    <string name="stop_info_filter_arrivals_departures">Filter arrivals/departures</string>
+    <string name="stop_info_filter_arrivals_departures_title">Arrivals and departures</string>
+    <string name="stop_info_filter_both">Both</string>
+    <string name="stop_info_filter_arrivals_only">Arrivals only</string>
+    <string name="stop_info_filter_departures_only">Departures only</string>
+    <string name="stop_info_showing_arrivals_only">Showing arrivals only</string>
+    <string name="stop_info_showing_departures_only">Showing departures only</string>
+    <string name="stop_info_filter_show_both">Show both</string>
     <plurals name="alert_show_more">
         <item quantity="one">%1$d more alert</item>
         <item quantity="other"><xliff:g id="count">%1$d</xliff:g> more alerts</item>

@@ -33,6 +33,8 @@ import org.onebusaway.android.api.data.StopArrivalsDataSource
 import org.onebusaway.android.database.oba.ImportGate
 import org.onebusaway.android.database.oba.RouteFavorites
 import org.onebusaway.android.database.oba.ServiceAlertDao
+import org.onebusaway.android.database.oba.StopArrivalDepartureFilterDao
+import org.onebusaway.android.database.oba.StopArrivalDepartureFilterRecord
 import org.onebusaway.android.database.oba.StopDao
 import org.onebusaway.android.database.oba.StopHiddenRouteDao
 import org.onebusaway.android.database.oba.markStopUsed
@@ -180,6 +182,15 @@ interface ArrivalsRepository {
     /** Makes [routeIds] exactly the routes hidden at [stopId]; an empty set shows every route. */
     suspend fun setHiddenRoutes(stopId: String, routeIds: Set<String>)
 
+    /**
+     * The arrivals/departures filter stored for [stopId]'s board (#851), live; [BOTH] when the stop
+     * has none. Mirrors [hiddenRouteIds].
+     */
+    fun arrivalDepartureFilter(stopId: String): Flow<ArrivalDepartureFilter>
+
+    /** Stores [filter] for [stopId]; [BOTH] clears the row. */
+    suspend fun setArrivalDepartureFilter(stopId: String, filter: ArrivalDepartureFilter)
+
     /** Records the given service alerts as hidden. */
     suspend fun hideAlerts(ids: List<String>)
 
@@ -245,6 +256,7 @@ class DefaultArrivalsRepository @Inject constructor(
     private val stopDao: StopDao,
     private val routeFavorites: RouteFavorites,
     private val hiddenRoutes: StopHiddenRouteDao,
+    private val arrivalDepartureFilters: StopArrivalDepartureFilterDao,
     private val importGate: ImportGate,
     private val preferences: PreferencesRepository,
     private val display: ArrivalsDisplay,
@@ -477,6 +489,21 @@ class DefaultArrivalsRepository @Inject constructor(
     override suspend fun setHiddenRoutes(stopId: String, routeIds: Set<String>) {
         importGate.awaitReady()
         hiddenRoutes.replace(stopId, routeIds)
+    }
+
+    override fun arrivalDepartureFilter(stopId: String): Flow<ArrivalDepartureFilter> = arrivalDepartureFilters
+        .observeFilter(stopId)
+        .onStart { importGate.awaitReady() }
+        .map(ArrivalDepartureFilter::fromStored)
+        .distinctUntilChanged()
+
+    override suspend fun setArrivalDepartureFilter(stopId: String, filter: ArrivalDepartureFilter) {
+        importGate.awaitReady()
+        if (filter == ArrivalDepartureFilter.BOTH) {
+            arrivalDepartureFilters.clear(stopId)
+        } else {
+            arrivalDepartureFilters.put(StopArrivalDepartureFilterRecord(stopId, filter.name))
+        }
     }
 
     override suspend fun hideAlerts(ids: List<String>) {

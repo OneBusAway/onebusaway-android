@@ -98,6 +98,8 @@ private class DtoArrivalData(
     override val headsign get() = d.tripHeadsign
     override val shortName get() = d.routeShortName
     override val routeLongName get() = d.routeLongName
+    override val arrivalEnabled get() = d.arrivalEnabled
+    override val departureEnabled get() = d.departureEnabled
     override val stopSequence get() = d.stopSequence
     override val serviceDate get() = d.serviceDate
     override val vehicleId get() = d.vehicleId

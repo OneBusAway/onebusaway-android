@@ -38,7 +38,9 @@ data class LegacyData(
     /** The routes hidden per stop (#2366) — only a Room-format backup carries these. */
     val stopHiddenRoutes: List<StopHiddenRouteRecord>,
     /** Old allow-list route filters awaiting conversion (#2366); see [LegacyStopRouteFilterRecord]. */
-    val legacyStopRouteFilters: List<LegacyStopRouteFilterRecord>
+    val legacyStopRouteFilters: List<LegacyStopRouteFilterRecord>,
+    /** The per-stop arrivals/departures filter (#851) — only a Room-format backup carries these. */
+    val stopArrivalDepartureFilters: List<StopArrivalDepartureFilterRecord>
 )
 
 /**
@@ -95,6 +97,9 @@ interface LegacyImportDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLegacyStopRouteFilters(rows: List<LegacyStopRouteFilterRecord>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStopArrivalDepartureFilters(rows: List<StopArrivalDepartureFilterRecord>)
+
     // Survey + wide-alert tables — only present in a full Room-format backup (see [replaceAll]).
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStudies(rows: List<Study>)
@@ -137,6 +142,9 @@ interface LegacyImportDao {
 
     @Query("DELETE FROM legacy_stop_route_filters")
     suspend fun clearLegacyStopRouteFilters()
+
+    @Query("DELETE FROM stop_arrival_departure_filters")
+    suspend fun clearStopArrivalDepartureFilters()
 
     @Query("DELETE FROM surveys")
     suspend fun clearSurveys()
@@ -183,6 +191,7 @@ interface LegacyImportDao {
         clearNavStops()
         clearStopHiddenRoutes()
         clearLegacyStopRouteFilters()
+        clearStopArrivalDepartureFilters()
 
         insertRegions(data.regions)
         insertRegionBounds(data.regionBounds)
@@ -195,5 +204,6 @@ interface LegacyImportDao {
         insertNavStops(data.navStops)
         insertStopHiddenRoutes(data.stopHiddenRoutes)
         insertLegacyStopRouteFilters(data.legacyStopRouteFilters)
+        insertStopArrivalDepartureFilters(data.stopArrivalDepartureFilters)
     }
 }

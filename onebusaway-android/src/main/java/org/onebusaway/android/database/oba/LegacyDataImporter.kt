@@ -286,7 +286,15 @@ class LegacyDataImporter(
             // backup) from a release that still had it, or a Room backup's not-yet-converted rows. The
             // legacy table had no primary key; its duplicate rows collapse on the new table's.
             legacyStopRouteFilters = db.read("stop_routes_filter", ::legacyFilterRow) +
-                db.read("legacy_stop_route_filters", ::legacyFilterRow)
+                db.read("legacy_stop_route_filters", ::legacyFilterRow),
+            // The per-stop arrivals/departures filter (#851): a Room-format backup's rows. A legacy
+            // ContentProvider backup has no such table, so the read yields an empty list.
+            stopArrivalDepartureFilters = db.read("stop_arrival_departure_filters") {
+                StopArrivalDepartureFilterRecord(
+                    stopId = str("stop_id") ?: return@read null,
+                    filter = str("filter") ?: return@read null
+                )
+            }
         )
     }
 

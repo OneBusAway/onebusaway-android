@@ -291,3 +291,17 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
         )
     }
 }
+
+/**
+ * Adds `stop_arrival_departure_filters`, the per-stop arrivals/departures filter (#851), one row per
+ * filtered stop. Purely additive and created empty: a stop with no row shows both. Verified by
+ * AppDatabaseMigrationTest.
+ */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `stop_arrival_departure_filters` " +
+                "(`stop_id` TEXT NOT NULL, `filter` TEXT NOT NULL, PRIMARY KEY(`stop_id`))"
+        )
+    }
+}

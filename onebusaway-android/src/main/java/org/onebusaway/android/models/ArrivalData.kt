@@ -33,6 +33,12 @@ interface ArrivalData {
     val headsign: String?
     val shortName: String?
     val routeLongName: String?
+
+    /** True when riders may arrive on this trip at this stop; false marks the trip's last stop (#851). */
+    val arrivalEnabled: Boolean get() = true
+
+    /** True when riders may depart on this trip at this stop; false marks the trip's first stop (#851). */
+    val departureEnabled: Boolean get() = true
     val stopSequence: Int
     val serviceDate: Long
     val vehicleId: String?

@@ -118,7 +118,9 @@ class ArrivalRowCallbacks(
 class RouteFilterActions(
     val onShowOnly: (() -> Unit)?,
     val onHide: (() -> Unit)?,
-    val onShowAll: (() -> Unit)?
+    val onShowAll: (() -> Unit)?,
+    /** Opens the stop's arrivals/departures filter dialog (#851); null on hosts without a stop board. */
+    val onFilterArrivalsDepartures: (() -> Unit)? = null
 )
 
 /**
@@ -665,6 +667,12 @@ internal fun RouteActionsMenu(
                 showAll()
             }
         }
+        routeFilter?.onFilterArrivalsDepartures?.let { openFilter ->
+            MenuRow(R.string.stop_info_filter_arrivals_departures, ImageVector.vectorResource(R.drawable.ic_filter_list)) {
+                onDismiss()
+                openFilter()
+            }
+        }
     }
 }
 
@@ -820,6 +828,8 @@ private data class PreviewArrivalData(
     override val tripId: String = "trip",
     override val stopId: String = "stop",
     override val routeLongName: String? = null,
+    override val arrivalEnabled: Boolean = true,
+    override val departureEnabled: Boolean = true,
     override val stopSequence: Int = 1,
     override val serviceDate: Long = 0L,
     override val vehicleId: String? = null,
@@ -854,6 +864,8 @@ internal fun previewArrival(
     routeId: String = "route_$shortName",
     routeLongName: String? = null,
     directionId: Int? = null,
+    arrivalEnabled: Boolean = true,
+    departureEnabled: Boolean = true,
     // When true (and [predicted]), the arrival's live vehicle is drawn on the map for this trip, so its
     // pill shows the "on the map" pin instead of the rss glyph (#1992).
     hasPlottableVehicle: Boolean = false,
@@ -879,6 +891,8 @@ internal fun previewArrival(
             predicted = predicted,
             status = status,
             routeLongName = routeLongName,
+            arrivalEnabled = arrivalEnabled,
+            departureEnabled = departureEnabled,
             tripId = tripId,
             hasPlottableVehicle = hasPlottableVehicle
         ),

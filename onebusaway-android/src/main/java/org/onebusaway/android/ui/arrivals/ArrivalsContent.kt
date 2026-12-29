@@ -352,7 +352,7 @@ internal fun ArrivalsList(
                         selectedTripId = selectedTripId.takeIf { isSelectedRow },
                         // The onboarding ETA spotlight anchors on the first route row's pill only.
                         anchors = if (index == 0) anchors else ArrivalRowAnchors(),
-                        tracked = group.representative.trackedRouteKey() in content.trackedRows,
+                        tracked = group.representative.trackedRouteKey(content.deploymentKey) in content.trackedRows,
                         routeFilter = filterActions
                     )
                 }

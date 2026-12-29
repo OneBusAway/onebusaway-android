@@ -259,7 +259,8 @@ class DefaultArrivalsRepositoryTest {
         arrivalAt: Long = currentTime + 10 * 60_000L,
         hasArrivals: Boolean = true,
         minutesAfter: Int = 65,
-        stopRouteIds: List<String> = listOf("route-1")
+        stopRouteIds: List<String> = listOf("route-1"),
+        deploymentKey: String = ""
     ) = StopArrivals(
         data = EntryWithReferences(
             entry = ArrivalsForStop(
@@ -295,7 +296,8 @@ class DefaultArrivalsRepositoryTest {
             )
         ),
         currentTime = currentTime,
-        minutesAfter = minutesAfter
+        minutesAfter = minutesAfter,
+        deploymentKey = deploymentKey
     )
 
     // --- Fresh loads ------------------------------------------------------------------------------
@@ -538,5 +540,19 @@ class DefaultArrivalsRepositoryTest {
         assertEquals("trip-A", stale.arrivals.single().tripId)
         // ...but the published holder is NOT rolled back to it.
         assertEquals(freshTrips, repository.lastLoaded()!!.focusedTrips)
+    }
+
+    @Test
+    fun `stale fallback preserves the deployment key of the last good response`() = runTest {
+        val dataSource = FakeStopArrivalsDataSource()
+        val repository = repository(dataSource)
+        dataSource.respond = { Result.success(snapshot(deploymentKey = "https://seattle.oba.example.com/")) }
+        repository.getArrivals(STOP_ID, 65).getOrThrow()
+
+        dataSource.respond = { Result.failure(IOException("down")) }
+        val stale = repository.getArrivals(STOP_ID, 65).getOrThrow()
+
+        assertTrue(stale.isStale)
+        assertEquals("https://seattle.oba.example.com/", stale.deploymentKey)
     }
 }

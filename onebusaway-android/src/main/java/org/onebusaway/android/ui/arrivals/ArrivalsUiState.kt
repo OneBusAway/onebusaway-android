@@ -102,6 +102,9 @@ sealed interface ArrivalsUiState {
          *  surface (this list, a starred stop, the notification's own action) re-flags the menu with
          *  no re-fetch. */
         val trackedRows: Set<TrackedRouteKey> = emptySet(),
+        /** The OBA deployment key for the currently active region, used to scope tracked routes
+         *  (#2488). */
+        val deploymentKey: String = "",
         val alerts: List<AlertItem> = emptyList(),
         val hiddenAlertCount: Int = 0,
         val stopCode: String? = null,

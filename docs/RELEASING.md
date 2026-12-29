@@ -119,7 +119,7 @@ not consent before it.
 
 ## Repository secrets
 
-The workflow reads six secrets. They are set on the repository (Settings → Secrets and variables →
+The workflow reads seven secrets. They are set on the repository (Settings → Secrets and variables →
 Actions) and are readable only by workflow runs.
 
 | Secret | What it is | Where it comes from |
@@ -129,6 +129,7 @@ Actions) and are readable only by workflow runs.
 | `RELEASE_KEYSTORE_PASSWORD` | Keystore password | `key.storepassword` in the same file |
 | `RELEASE_KEY_PASSWORD` | Key password | `key.keypassword` in the same file |
 | `PELIAS_API_KEY_OBA` | Pelias geocoding key for the `oba` brand | `Pelias_oba` in `onebusaway-android/gradle.properties` |
+| `OBA_GEOCODER_API_KEY_OBA` | Key of the `oba` brand for [OneBusAway's geocoder](https://github.com/OneBusAway/geocoder). Optional: without it the app only uses Pelias | One of the geocoder's keys for apps (`app-keys`), never one for servers |
 | `ANDROID_PUBLISHER_CREDENTIALS` | Google Play service-account JSON | see below |
 
 The keystore and `secure.properties` are gitignored and live only on release managers' machines and

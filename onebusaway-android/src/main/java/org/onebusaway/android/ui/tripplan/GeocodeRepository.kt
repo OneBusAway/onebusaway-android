@@ -17,6 +17,7 @@ package org.onebusaway.android.ui.tripplan
 
 import android.content.Context
 import android.location.Geocoder
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import edu.usf.cutr.pelias.AutocompleteRequest
 import edu.usf.cutr.pelias.PeliasRequest
@@ -52,12 +53,15 @@ interface GeocodeRepository {
 }
 
 /**
- * Address suggestions for the trip-plan endpoints. Prefers Pelias (real autocomplete, with
- * `transport:public` results flagged as transit), but falls back to the on-device
- * [Geocoder] when no Pelias API key is configured — so key-free dev builds still geocode. Both paths
- * bias/limit results to the current region's bounding box; the Geocoder fallback has no
- * typeahead/transit categories, so it's degraded only. Runs the blocking work on the IO thread and
- * projects onto the JVM-pure [TripEndpoint.Geocoded].
+ * Address suggestions for the trip-plan endpoints. Asks OneBusAway's own geocoder first ([ObaGeocoder]).
+ * When that finds nothing (it only knows the United States), fails, or has no key, asks one other:
+ *  - Pelias (real autocomplete, with `transport:public` results flagged as transit), when the build has
+ *    a key for it.
+ *  - Otherwise the on-device [Geocoder], so key-free dev builds still geocode. It has no typeahead or
+ *    transit categories, so it's degraded only.
+ *
+ * All of them limit suggestions to the current region's bounding box. Runs the blocking work on the IO
+ * thread and projects onto the JVM-pure [TripEndpoint.Geocoded].
  *
  * This is the sole caller of what used to be `LocationUtils.processPeliasGeocoding` /
  * `processGeocoding`; it always passes a bare user-typed query (no reference lat/lng, not
@@ -66,13 +70,16 @@ interface GeocodeRepository {
  */
 class DefaultGeocodeRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val regionRepository: RegionRepository
+    private val regionRepository: RegionRepository,
+    private val obaGeocoder: ObaGeocoder
 ) : GeocodeRepository {
 
     override suspend fun suggest(query: String): Result<List<TripEndpoint.Geocoded>> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
             if (query.isBlank()) return@runCatchingCancellable emptyList()
             val region = regionRepository.region.value
+            val places = orNull { obaGeocoder.suggest(query, region?.span()) }
+            if (!places.isNullOrEmpty()) return@runCatchingCancellable places
             val addresses = if (BuildFlavorUtils.isPeliasApiKeyDefined()) {
                 peliasSuggestions(query, region)
             } else {
@@ -83,19 +90,25 @@ class DefaultGeocodeRepository @Inject constructor(
     }
 
     /**
-     * Reverse lookup, same backend split as [suggest]. Unlike a text query there is nothing to bias —
+     * Reverse lookup, same order of backends as [suggest]. Unlike a text query there is nothing to bias —
      * a reverse lookup has one answer, at a point the user has already chosen as an endpoint — so the
      * region's bounding box isn't applied here; filtering by it could only ever discard a correct name.
      */
     override suspend fun reverse(lat: Double, lon: Double): Result<String?> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
-            if (BuildFlavorUtils.isPeliasApiKeyDefined()) {
+            orNull { obaGeocoder.reverse(lat, lon) } ?: if (BuildFlavorUtils.isPeliasApiKeyDefined()) {
                 peliasReverse(lat, lon)
             } else {
                 platformReverse(lat, lon)
             }?.takeIf { it.isNotBlank() }
         }
     }
+
+    /** What [ask] gives, or null when OneBusAway's geocoder fails, as there is another one to ask. */
+    private inline fun <T> orNull(ask: () -> T): T? = runCatchingCancellable(ask)
+        // Only the kind of failure: its message can have the address that someone looked for.
+        .onFailure { Log.w(TAG, "OneBusAway's geocoder failed: ${it.javaClass.simpleName}") }
+        .getOrNull()
 
     /** Pelias `/reverse`: the nearest feature to the point. Throws IOException on failure. */
     private fun peliasReverse(lat: Double, lon: Double): String? {
@@ -166,6 +179,7 @@ class DefaultGeocodeRepository @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "GeocodeRepository"
         const val GEOCODER_MAX_RESULTS = 5
     }
 }

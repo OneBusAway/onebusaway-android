@@ -26,6 +26,7 @@ name: Release to Google Play
 #   RELEASE_KEYSTORE_PASSWORD  keystore password
 #   RELEASE_KEY_PASSWORD       key password
 #   PELIAS_API_KEY_OBA         Pelias geocoding key for the oba brand (trip planner search)
+#   OBA_GEOCODER_API_KEY_OBA   OneBusAway geocoder key for the oba brand (optional: Pelias is used without it)
 #   ANDROID_PUBLISHER_CREDENTIALS  Google Play service-account JSON (read by GPP from the env)
 
 on:
@@ -177,6 +178,7 @@ jobs:
           RELEASE_STATUS: ${{ inputs.release_status }}
           USER_FRACTION: ${{ inputs.user_fraction }}
           PELIAS_KEY: ${{ secrets.PELIAS_API_KEY_OBA }}
+          OBA_GEOCODER_KEY: ${{ secrets.OBA_GEOCODER_API_KEY_OBA }}
         run: |
           set -euo pipefail
           args=(publishObaGoogleReleaseBundle --track "$TRACK" --release-status "$RELEASE_STATUS")
@@ -185,6 +187,7 @@ jobs:
           ./gradlew "${args[@]}" \
             "-Psecure.properties=$GITHUB_WORKSPACE/onebusaway-android/secure.properties" \
             "-PPelias_oba=$PELIAS_KEY" \
+            "-PObaGeocoder_oba=$OBA_GEOCODER_KEY" \
             --no-configuration-cache --stacktrace
 
       # Keep the exact artifact that was uploaded, plus the R8 mapping needed to read any crash

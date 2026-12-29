@@ -1592,4 +1592,7 @@
     <string name="search_result_mode_sample_avenue">Westlake Ave</string>
     <string name="search_result_mode_sample_water">Lake Union</string>
     <string name="search_result_mode_sample_stop">Denny Way &amp; Westlake Ave</string>
+    <string name="starred_arrivals_updated">Updated %1$s</string>
+    <string name="starred_arrivals_stale">Refresh failed. Showing arrivals from %1$s.</string>
+    <string name="starred_arrivals_refresh_failed">Unable to refresh arrivals. Retrying automatically.</string>
 </resources>

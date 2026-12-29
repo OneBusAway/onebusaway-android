@@ -16,6 +16,7 @@
 package org.onebusaway.android.ui.mylists
 
 import androidx.annotation.ColorRes
+import org.onebusaway.android.time.WallTime
 import org.onebusaway.android.tracking.TrackedRoute
 
 /**
@@ -47,7 +48,13 @@ sealed interface StopArrivals {
     data object Loading : StopArrivals
 
     /** Fetch complete; [badges] may be empty (no upcoming arrivals). */
-    data class Loaded(val badges: List<ArrivalBadge>) : StopArrivals
+    data class Loaded(
+        val badges: List<ArrivalBadge>,
+        val updatedAt: WallTime? = null,
+        val isStale: Boolean = false
+    ) : StopArrivals
+
+    data object Error : StopArrivals
 }
 
 /**

@@ -17,7 +17,6 @@ package org.onebusaway.android.ui.tripplan
 
 import java.util.Locale
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -31,6 +30,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.onebusaway.android.api.contract.ObaGeocoderWebService
+import org.onebusaway.android.app.di.NetworkModule
 import org.onebusaway.android.region.RegionSpan
 import retrofit2.HttpException
 import retrofit2.Retrofit
@@ -47,7 +47,7 @@ class ObaGeocoderTest {
     private val service = Retrofit.Builder()
         .baseUrl("https://geocoder.example/")
         .client(OkHttpClient.Builder().addInterceptor(Interceptor { answer(it.request()) }).build())
-        .addConverterFactory(Json.asConverterFactory("application/json".toMediaType()))
+        .addConverterFactory(NetworkModule.provideJson().asConverterFactory("application/json".toMediaType()))
         .build()
         .create(ObaGeocoderWebService::class.java)
     private val geocoder = ObaGeocoder(service, "app-key")
@@ -103,6 +103,13 @@ class ObaGeocoderTest {
         assertEquals("Bearer app-key", asked.single().header("Authorization"))
         body = """{"place":null}"""
         assertNull(geocoder.reverse(40.0, -150.0))
+    }
+
+    @Test
+    fun `a blank name is no name`() = runTest {
+        // Else the other geocoder isn't asked, and the trip planner keeps the blank for that point.
+        body = """{"place":{"name":" ","location":{"lat":47.6,"lng":-122.3}}}"""
+        assertNull(geocoder.reverse(47.6, -122.3))
     }
 
     @Test

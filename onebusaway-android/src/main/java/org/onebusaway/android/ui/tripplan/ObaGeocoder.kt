@@ -46,6 +46,6 @@ class ObaGeocoder(private val service: ObaGeocoderWebService, private val apiKey
     /** The short name of the place at a point, or null. Throws as [suggest] does. */
     suspend fun reverse(lat: Double, lon: Double): String? {
         if (apiKey.isEmpty()) return null
-        return service.reverse("Bearer $apiKey", lat, lon).place?.name
+        return service.reverse("Bearer $apiKey", lat, lon).place?.name?.takeIf { it.isNotBlank() }
     }
 }

@@ -136,8 +136,8 @@ object NetworkModule {
 
     /**
      * The client for OneBusAway's own geocoder: one fixed host, so a plain client without
-     * [ApiParamsInterceptor]. It gives up early, as someone is waiting and
-     * there is another geocoder to ask in the same time.
+     * [ApiParamsInterceptor]. It gives up early, as someone is waiting and the other geocoder is only
+     * asked after this one.
      */
     @Provides
     @Singleton

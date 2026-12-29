@@ -53,15 +53,15 @@ interface GeocodeRepository {
 }
 
 /**
- * Address suggestions for the trip-plan endpoints. Asks OneBusAway's own geocoder first ([ObaGeocoder]),
- * and the others when it finds nothing, fails, or has no key: it only knows the United States.
+ * Address suggestions for the trip-plan endpoints. Asks OneBusAway's own geocoder first ([ObaGeocoder]).
+ * When that finds nothing (it only knows the United States), fails, or has no key, asks one other:
+ *  - Pelias (real autocomplete, with `transport:public` results flagged as transit), when the build has
+ *    a key for it.
+ *  - Otherwise the on-device [Geocoder], so key-free dev builds still geocode. It has no typeahead or
+ *    transit categories, so it's degraded only.
  *
- * Of the others, it prefers Pelias (real autocomplete, with
- * `transport:public` results flagged as transit), but falls back to the on-device
- * [Geocoder] when no Pelias API key is configured — so key-free dev builds still geocode. Both paths
- * bias/limit results to the current region's bounding box; the Geocoder fallback has no
- * typeahead/transit categories, so it's degraded only. Runs the blocking work on the IO thread and
- * projects onto the JVM-pure [TripEndpoint.Geocoded].
+ * All of them limit suggestions to the current region's bounding box. Runs the blocking work on the IO
+ * thread and projects onto the JVM-pure [TripEndpoint.Geocoded].
  *
  * This is the sole caller of what used to be `LocationUtils.processPeliasGeocoding` /
  * `processGeocoding`; it always passes a bare user-typed query (no reference lat/lng, not
@@ -96,8 +96,7 @@ class DefaultGeocodeRepository @Inject constructor(
      */
     override suspend fun reverse(lat: Double, lon: Double): Result<String?> = withContext(Dispatchers.IO) {
         runCatchingCancellable {
-            orNull { obaGeocoder.reverse(lat, lon) }?.let { return@runCatchingCancellable it }
-            if (BuildFlavorUtils.isPeliasApiKeyDefined()) {
+            orNull { obaGeocoder.reverse(lat, lon) } ?: if (BuildFlavorUtils.isPeliasApiKeyDefined()) {
                 peliasReverse(lat, lon)
             } else {
                 platformReverse(lat, lon)

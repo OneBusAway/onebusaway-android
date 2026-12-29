@@ -155,6 +155,12 @@ Required sizes:
 - xxhdpi: 144x144
 - xxxhdpi: 192x192
 
+Those bitmaps only cover Android 7.1 and below. On Android 8.0 and up a brand without its own adaptive
+icon shows OneBusAway's, so also add `mipmap-anydpi-v26/ic_launcher.xml`. Its background can be
+`@color/ic_launcher_background` from your `colors.xml`; the colour has no effect without this file. If
+you reuse the name `ic_launcher_foreground`, put it in `drawable-v24/`, or the default one overrides it.
+See `src/kiedybus/res/` for an example.
+
 ### Step 5: Configure Google Maps API
 
 Google Maps requires an API key that is restricted to your app's package name.

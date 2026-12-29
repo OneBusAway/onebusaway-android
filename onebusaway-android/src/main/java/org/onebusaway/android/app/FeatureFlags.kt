@@ -29,17 +29,9 @@ object FeatureFlags {
      * Destination reminders: the foreground session that watches the rider's position along a
      * planned itinerary and announces when to get ready and when to get off.
      *
-     * Off while the feature is reworked. What exists is a modernization of the original
-     * notifications feature — a pure progression engine over a three-stop-per-ride model — and the
-     * intended shape is a full navigation mode: every leg including the walks, an ordered waypoint
-     * sequence with a cursor, off-route detection, and schedule-aware callouts. The engine, its
-     * geometry, and the service around it are worth keeping and are left in place; what they are
-     * pointed at is what changes.
-     *
-     * Turning this on restores the two entry points (the trip-results Start/Stop control and the
-     * trip-details long-press) and lets [org.onebusaway.android.nav.NavigationService] run. With it
-     * off the service refuses to start and clears any session a previous build left stored, so a
-     * rider who upgrades mid-trip is not left with an orphaned foreground GPS session.
+     * The modernized implementation provides trip-results Start/Stop controls, trip-details
+     * long-press setup, transfer-aware announcements, and process restoration through
+     * [org.onebusaway.android.nav.NavigationService].
      */
-    val DESTINATION_REMINDERS = false
+    val DESTINATION_REMINDERS = true
 }

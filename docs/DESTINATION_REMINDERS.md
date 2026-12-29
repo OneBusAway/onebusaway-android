@@ -1,5 +1,8 @@
 # Destination reminders
 
+Destination reminders are available from trip-plan results and Trip Details. They announce when to
+get ready and when to exit at each transfer or at the final destination.
+
 ## Usage
 
 1. Select a trip-plan itinerary, or long-press a destination in Trip Details.

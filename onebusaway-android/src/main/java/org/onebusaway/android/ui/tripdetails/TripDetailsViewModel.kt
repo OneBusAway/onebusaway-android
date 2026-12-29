@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.onebusaway.android.time.WallTime
 import org.onebusaway.android.ui.nav.NavRoutes
+import org.onebusaway.android.util.runCatchingCancellable
 
 /**
  * ViewModel for the trip details screen. The 60-second polling loop lives in the screen (driven by
@@ -90,8 +91,11 @@ class TripDetailsViewModel @Inject constructor(
         }
     }
 
-    /** Resolves (and persists) the before/destination stops for [position], for the reminder flow. */
-    fun destinationStops(position: Int) = repository.destinationStops(position)
+    /** Trip Details relies on the ongoing notification for cancellation. */
+    suspend fun prepareDestinationReminder(position: Int, canCancel: Boolean): DestinationReminderStops? {
+        if (!canCancel) return null
+        return runCatchingCancellable { repository.destinationStops(position) }.getOrNull()
+    }
 
     /** The server time of the last loaded response, or null if none has loaded. */
     fun lastLoadedTime(): Long? = repository.lastLoadedTime()

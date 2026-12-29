@@ -333,6 +333,7 @@
     <string name="destination_reminder_invalid_plan">Unable to create destination reminders.</string>
     <string name="destination_reminder_location_required">Location permission is required for destination reminders.</string>
     <string name="destination_reminder_precise_location_required">Destination reminders need precise location to tell which stop you are at.</string>
+    <string name="destination_reminder_notifications_required">Turn on notifications so you can cancel your reminder from the notification.</string>
     <string name="destination_reminder_notifications_denied">Notifications are turned off, so reminders will be spoken only. Return to this screen to stop them.</string>
     <string name="destination_reminder_enable_location">Turn on device location, then try again.</string>
     <string name="destination_reminder_silence">Silence</string>

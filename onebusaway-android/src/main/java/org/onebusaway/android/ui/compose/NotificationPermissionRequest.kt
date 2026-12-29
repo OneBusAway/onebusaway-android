@@ -39,11 +39,14 @@ import org.onebusaway.android.app.di.PushRegistrationEntryPoint
  * install, so callers can invoke it unconditionally.
  */
 @Composable
-internal fun rememberNotificationPermissionRequest(): () -> Unit {
+internal fun rememberNotificationPermissionRequest(onResult: (Boolean) -> Unit = {}): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { PushRegistrationEntryPoint.get(context).resync() }
+    ) { granted ->
+        PushRegistrationEntryPoint.get(context).resync()
+        onResult(granted)
+    }
     // Remembered so the returned action keeps a stable identity across recompositions — callers pass it
     // into other composables (see TripDestinations), which could not skip if it were a fresh lambda
     // every time.

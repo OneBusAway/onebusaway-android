@@ -17,10 +17,15 @@ package org.onebusaway.android.ui.tripdetails
 
 import androidx.lifecycle.SavedStateHandle
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +50,9 @@ private class FakeTripDetailsRepository(
         return result
     }
 
-    override fun destinationStops(position: Int): DestinationReminderStops? = null
+    var resolveStops: suspend (Int) -> DestinationReminderStops? = { null }
+
+    override suspend fun destinationStops(position: Int) = resolveStops(position)
 
     override fun lastLoadedTime(): Long? = null
 }
@@ -130,5 +137,36 @@ class TripDetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals("1_99", repository.requestedDestinationIds.last())
+    }
+
+    @Test
+    fun reminderWaitsForStopPersistence() = runTest {
+        val repository = FakeTripDetailsRepository(Result.success(data()))
+        val saved = CompletableDeferred<DestinationReminderStops>()
+        repository.resolveStops = { saved.await() }
+        val viewModel = TripDetailsViewModel(handle(), repository)
+
+        val prepared = async { viewModel.prepareDestinationReminder(2, canCancel = true) }
+        runCurrent()
+        assertFalse(prepared.isCompleted)
+        val stops = DestinationReminderStops("before", "destination")
+        saved.complete(stops)
+        assertEquals(stops, prepared.await())
+    }
+
+    @Test
+    fun reminderRequiresCancellationAndSuccessfulWrites() = runTest {
+        val repository = FakeTripDetailsRepository(Result.success(data()))
+        val viewModel = TripDetailsViewModel(handle(), repository)
+        val requests = mutableListOf<Int>()
+        repository.resolveStops = {
+            requests.add(it)
+            throw IOException("write failed")
+        }
+
+        assertNull(viewModel.prepareDestinationReminder(2, canCancel = false))
+        assertTrue(requests.isEmpty())
+        assertNull(viewModel.prepareDestinationReminder(2, canCancel = true))
+        assertEquals(listOf(2), requests)
     }
 }

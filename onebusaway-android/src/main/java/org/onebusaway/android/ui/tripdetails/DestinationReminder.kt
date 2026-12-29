@@ -18,6 +18,7 @@ package org.onebusaway.android.ui.tripdetails
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -34,12 +35,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.ResolvableApiException
@@ -48,16 +52,19 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.LocationSettingsRequest
 import com.google.android.gms.location.LocationSettingsStatusCodes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 import org.onebusaway.android.R
 import org.onebusaway.android.analytics.PlausibleAnalytics
 import org.onebusaway.android.app.di.AnalyticsEntryPoint
 import org.onebusaway.android.location.isLocationEnabled
 import org.onebusaway.android.nav.NavigationService
+import org.onebusaway.android.notifications.NotificationChannels
 import org.onebusaway.android.preferences.PreferencesRepository
 import org.onebusaway.android.ui.compose.components.OptOutInfoDialog
 import org.onebusaway.android.ui.compose.findActivity
 import org.onebusaway.android.ui.compose.rememberNotificationPermissionRequest
 import org.onebusaway.android.util.PermissionUtils
+import org.onebusaway.android.util.runCatchingCancellable
 
 /**
  * The destination-reminder flow (set a reminder to alight at a chosen stop), as a reusable Compose
@@ -89,7 +96,7 @@ internal fun rememberDestinationReminderAction(
     // permission) is in front of the user; the flow resumes from here on the result.
     var pendingStopIndex by remember { mutableStateOf<Int?>(null) }
 
-    fun startNavigationService(serviceIntent: Intent) {
+    fun startNavigationService(serviceIntent: Intent) = runCatchingCancellable {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.applicationContext.startForegroundService(serviceIntent)
         } else {
@@ -97,19 +104,15 @@ internal fun rememberDestinationReminderAction(
         }
     }
 
-    // Requests POST_NOTIFICATIONS and resyncs the push registration on the result (see the helper).
-    val requestNotificationPermission = rememberNotificationPermissionRequest()
+    val scope = rememberCoroutineScope()
+    var pendingNotificationStop by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    /** Builds the NavigationService intent for the destination at [position]; flags the stop. */
-    fun setUpNavigationService(position: Int): Intent? {
-        val stops = viewModel.destinationStops(position) ?: return null
-        val serviceIntent = Intent(context, NavigationService::class.java).apply {
-            putExtra(NavigationService.DESTINATION_ID, stops.destinationStopId)
-            putExtra(NavigationService.BEFORE_STOP_ID, stops.beforeStopId)
-            putExtra(NavigationService.TRIP_ID, tripId)
-        }
-        viewModel.setDestinationId(stops.destinationStopId)
-        return serviceIntent
+    fun canShowCancelAction(): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        val channel = manager.getNotificationChannel(NotificationChannels.DESTINATION_ALERT_ID)
+        return channel != null && channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     fun dialogForLocationModeChanges() {
@@ -120,29 +123,57 @@ internal fun rememberDestinationReminderAction(
         showBetaDialog = true
     }
 
-    /** Starts the reminder for [position]; only called once location is on and precise location granted. */
+    fun prepareReminder(position: Int, granted: Boolean) {
+        scope.launch {
+            val canCancel = granted && canShowCancelAction()
+            val stops = viewModel.prepareDestinationReminder(position, canCancel)
+            if (stops == null) {
+                val message = if (canCancel) R.string.failed_to_set_reminder else R.string.destination_reminder_notifications_required
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val serviceIntent = Intent(context, NavigationService::class.java).apply {
+                putExtra(NavigationService.DESTINATION_ID, stops.destinationStopId)
+                putExtra(NavigationService.BEFORE_STOP_ID, stops.beforeStopId)
+                putExtra(NavigationService.TRIP_ID, tripId)
+            }
+            if (!canShowCancelAction() || startNavigationService(serviceIntent).getOrNull() == null) {
+                Toast.makeText(context, R.string.failed_to_set_reminder, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            viewModel.setDestinationId(stops.destinationStopId)
+            if (!prefsRepository.getBoolean(R.string.preference_key_never_show_change_location_mode_dialog, false) &&
+                !isHighAccuracyLocationMode(context)
+            ) {
+                dialogForLocationModeChanges()
+            }
+            if (!prefsRepository.getBoolean(R.string.preference_key_never_show_destination_reminder_beta_dialog, false)) {
+                destinationReminderBetaDialog()
+            }
+            AnalyticsEntryPoint.get(context).reportUiEvent(
+                PlausibleAnalytics.REPORT_DESTINATION_REMINDER_EVENT_URL,
+                resources.getString(R.string.analytics_label_destination_reminder),
+                resources.getString(R.string.analytics_label_destination_reminder_variant_started)
+            )
+            Toast.makeText(context, R.string.destination_reminder_starting, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    val requestNotificationPermission = rememberNotificationPermissionRequest { granted ->
+        val position = pendingNotificationStop ?: return@rememberNotificationPermissionRequest
+        pendingNotificationStop = null
+        prepareReminder(position, granted)
+    }
+
     fun startReminder(position: Int) {
-        if (!prefsRepository.getBoolean(R.string.preference_key_never_show_change_location_mode_dialog, false) &&
-            !isHighAccuracyLocationMode(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !PermissionUtils.hasGrantedPermission(context, Manifest.permission.POST_NOTIFICATIONS)
         ) {
-            dialogForLocationModeChanges()
+            pendingNotificationStop = position
+            requestNotificationPermission()
+        } else {
+            prepareReminder(position, granted = true)
         }
-        if (!prefsRepository.getBoolean(R.string.preference_key_never_show_destination_reminder_beta_dialog, false)) {
-            destinationReminderBetaDialog()
-        }
-        AnalyticsEntryPoint.get(context).reportUiEvent(
-            PlausibleAnalytics.REPORT_DESTINATION_REMINDER_EVENT_URL,
-            resources.getString(R.string.analytics_label_destination_reminder),
-            resources.getString(R.string.analytics_label_destination_reminder_variant_started)
-        )
-        requestNotificationPermission()
-        val serviceIntent = setUpNavigationService(position) ?: return
-        startNavigationService(serviceIntent)
-        Toast.makeText(
-            context,
-            resources.getString(R.string.destination_reminder_title),
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(

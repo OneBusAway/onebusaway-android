@@ -1,17 +1,16 @@
 # Destination reminders
 
-Destination reminders are available from trip-plan results and Trip Details. They announce when to
-get ready and when to exit at each transfer or at the final destination.
+Destination reminders are disabled in current builds. The steps below apply to builds with
+`FeatureFlags.DESTINATION_REMINDERS` enabled.
 
 ## Usage
 
-1. Select a trip-plan itinerary, or long-press a destination in Trip Details.
-2. Choose **Start reminders** and confirm the monitored transit rides.
-3. Grant the requested location and notification permissions.
-4. OneBusAway shows an ongoing notification while reminders are active.
-5. The app announces when to get ready and when to exit at each transfer or final destination.
+- In trip results, select an itinerary and tap **Start reminders**. To stop, tap **Stop reminders**.
+- In Trip Details, long-press a stop after the first two stops. Allow notifications so you can use
+  **Cancel reminder** in the ongoing notification.
 
-The ongoing notification can silence speech or stop the reminder session.
+Confirm the reminder and grant precise location. GPS reception affects the timing of alerts.
+The ongoing notification also lets you silence speech.
 
 ## How it works
 

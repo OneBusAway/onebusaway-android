@@ -23,16 +23,13 @@ import java.util.GregorianCalendar
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.onebusaway.android.R
 import org.onebusaway.android.api.ObaApi
 import org.onebusaway.android.api.ObaApiException
 import org.onebusaway.android.api.data.TripDetails
 import org.onebusaway.android.api.data.TripDetailsDataSource
-import org.onebusaway.android.app.di.AppScope
 import org.onebusaway.android.database.oba.ImportGate
 import org.onebusaway.android.database.oba.StopDao
 import org.onebusaway.android.database.oba.StopUserInfo
@@ -41,13 +38,13 @@ import org.onebusaway.android.database.oba.markStopUsed
 import org.onebusaway.android.database.oba.toStopUserInfoMap
 import org.onebusaway.android.extrapolation.data.serviceDateOrNull
 import org.onebusaway.android.models.ObaRoute
-import org.onebusaway.android.models.ObaStop
 import org.onebusaway.android.models.ObaTrip
 import org.onebusaway.android.models.ObaTripSchedule
 import org.onebusaway.android.models.ObaTripStatus
 import org.onebusaway.android.models.Status
 import org.onebusaway.android.region.RegionRepository
 import org.onebusaway.android.time.ServiceDate
+import org.onebusaway.android.time.WallTime
 import org.onebusaway.android.ui.nav.TripMapReveal
 import org.onebusaway.android.util.DisplayFormat
 import org.onebusaway.android.util.MyTextUtils
@@ -80,12 +77,10 @@ interface TripDetailsRepository {
     ): Result<TripDetailsData>
 
     /**
-     * Resolves the before/destination stops for [position] in the last loaded trip — persisting both
-     * to the provider so [org.onebusaway.android.directions.NavigationService] can resolve them when
-     * the reminder fires — or null if unavailable. A narrow, intent-revealing replacement for
-     * exposing the whole response to the destination-reminder flow.
+     * Returns the stop IDs only after both rows are available to NavigationService on startup.
+     * Returns null if the selected stop or its predecessor is unavailable.
      */
-    fun destinationStops(position: Int): DestinationReminderStops?
+    suspend fun destinationStops(position: Int): DestinationReminderStops?
 
     /** The server `currentTime` of the last good response, or null if none has loaded yet. */
     fun lastLoadedTime(): Long?
@@ -97,8 +92,7 @@ data class DestinationReminderStops(val beforeStopId: String, val destinationSto
 /**
  * Default implementation over the api [TripDetailsDataSource]. Ports TripDetailsListFragment's
  * binding (header status/deviation, per-stop time + color, passed/vehicle markers, scroll target),
- * falling back to the last good response on failure. Stays on [Dispatchers.IO] for the blocking
- * provider write in [destinationStops]; all Android statics (resources, time formatting, color
+ * falling back to the last good response on failure. Android statics (resources, time formatting, color
  * resolution) are quarantined here so [TripDetailsViewModel] stays JVM-testable. Occupancy is
  * deferred (as in the Compose arrivals rows).
  */
@@ -107,8 +101,7 @@ class DefaultTripDetailsRepository @Inject constructor(
     private val tripDetailsDataSource: TripDetailsDataSource,
     private val stopDao: StopDao,
     private val regionRepository: RegionRepository,
-    private val importGate: ImportGate,
-    @param:AppScope private val appScope: CoroutineScope
+    private val importGate: ImportGate
 ) : TripDetailsRepository {
 
     private var lastGood: TripDetails? = null
@@ -141,27 +134,19 @@ class DefaultTripDetailsRepository @Inject constructor(
             )
     }
 
-    override fun destinationStops(position: Int): DestinationReminderStops? {
+    override suspend fun destinationStops(position: Int): DestinationReminderStops? {
         val td = lastGood ?: return null
         val stopTimes = td.schedule?.stopTimes ?: return null
         if (position < 1 || position >= stopTimes.size) return null
         val destStop = td.stop(stopTimes[position].stopId) ?: return null
         val beforeStop = td.stop(stopTimes[position - 1].stopId) ?: return null
-        // Persist both so NavigationService can resolve them when the reminder fires (legacy parity).
-        // Fire-and-forget on the app scope: the write only needs to land before the reminder fires
-        // (minutes later), so destinationStops can stay synchronous for its callers.
-        persistStop(beforeStop)
-        persistStop(destStop)
+        // NavigationService reads both rows as soon as it receives the intent.
+        importGate.awaitReady()
+        val regionId = regionRepository.region.value?.id
+        val now = WallTime.now()
+        stopDao.markStopUsed(beforeStop, regionId, now.epochMs)
+        stopDao.markStopUsed(destStop, regionId, now.epochMs)
         return DestinationReminderStops(beforeStop.id, destStop.id)
-    }
-
-    /** Records a stop row (the legacy DBUtil.addToDB) so NavigationService can look up its location. */
-    private fun persistStop(stop: ObaStop) {
-        appScope.launch {
-            importGate.awaitReady()
-            val regionId = regionRepository.region.value?.id
-            stopDao.markStopUsed(stop, regionId, System.currentTimeMillis())
-        }
     }
 
     override fun lastLoadedTime(): Long? = lastGood?.currentTime

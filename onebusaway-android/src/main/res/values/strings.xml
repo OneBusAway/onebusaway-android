@@ -1581,6 +1581,7 @@
     <string name="search_result_mode_migration_lists">List navigation</string>
     <string name="search_result_mode_map_description">See the route or stop on a map, with arrivals below.</string>
     <string name="search_result_mode_lists_description">Choose a direction and stop from lists, then read arrivals without using a map.</string>
+    <string name="search_result_mode_exceptions">This setting doesn’t affect stops you tap on the map, in Starred, or in Recent.</string>
     <string name="migration_back">Back</string>
     <string name="migration_page">Page %1$d of %2$d</string>
     <string name="migration_continue">Continue</string>

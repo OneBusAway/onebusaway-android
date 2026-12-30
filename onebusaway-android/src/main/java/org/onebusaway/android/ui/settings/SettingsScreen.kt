@@ -255,6 +255,21 @@ fun SettingsScreen(
                         modifier = Modifier.padding(top = 8.dp),
                         contentPadding = PaddingValues(0.dp)
                     )
+                    val descriptionRes = when (state.searchResultMode) {
+                        SearchResultMode.LISTS -> R.string.search_result_mode_lists_description
+                        SearchResultMode.MAP -> R.string.search_result_mode_map_description
+                    }
+                    Text(
+                        text = stringResource(descriptionRes),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.search_result_mode_exceptions),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 ListPreferenceItem(
                     title = stringResource(R.string.preferences_focus_timeout_title),

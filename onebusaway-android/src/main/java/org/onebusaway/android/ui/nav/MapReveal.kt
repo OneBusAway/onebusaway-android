@@ -168,7 +168,7 @@ data class StopReveal(
 /**
  * The one way to focus a stop from outside the map (#2319). Every requester says whether it would
  * rather show the map ([prefersMap]) — a trip's stop list or a search hit does, a saved-stop row does
- * not (#2297) — and the rider's "Open search results in" choice ([mode]) has the last word: Lists
+ * not (#2297) — and the rider's "Open stop/route info in" choice ([mode]) has the last word: Lists
  * mode opens the mapless board for everyone, so a rider who chose it is never dropped onto the map
  * by a screen that forgot to ask. Map mode honours the requester.
  *

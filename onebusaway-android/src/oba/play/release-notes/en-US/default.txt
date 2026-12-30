@@ -7,5 +7,6 @@
 • Zoom in to see nearby routes
 • Vehicle locations extrapolated and animated
 • Track your bus with live notifications
+• Destination reminders are paused while we rebuild them
 • Significant improvements to the trip planner
 • Several small bug fixes

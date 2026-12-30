@@ -1,9 +1,14 @@
 # Destination reminders
 
+**Destination reminders are paused while we rebuild them.** “Exit at the next stop” alerts
+have been unavailable since version 26.2.0. The instructions below apply only to builds with
+`FeatureFlags.DESTINATION_REMINDERS` enabled.
+
 ## Usage
 
-1. Select a trip-plan itinerary, or long-press a destination in Trip Details.
-2. Choose **Start reminders** and confirm the monitored transit rides.
+1. In the trip planner, select an itinerary and choose **Start reminders**. Or, in Trip Details,
+   long-press the stop where you want to get off.
+2. Confirm the reminder when prompted.
 3. Grant the requested location and notification permissions.
 4. OneBusAway shows an ongoing notification while reminders are active.
 5. The app announces when to get ready and when to exit at each transfer or final destination.

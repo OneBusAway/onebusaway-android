@@ -36,6 +36,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -117,5 +118,27 @@ class SearchWorkflowChoiceTest {
         compose.runOnIdle { assertEquals(null, saved) }
         compose.onNodeWithText("Continue").performClick()
         compose.runOnIdle { assertEquals(SearchResultMode.LISTS, saved) }
+    }
+
+    @Test
+    fun systemBackOnPageOneDismissesWithoutSavingSelection() {
+        var saved: SearchResultMode? = null
+        var dismissCount = 0
+        compose.setContent {
+            ObaTheme {
+                SearchWorkflowChoiceDialog(
+                    onSave = { saved = it },
+                    onDismiss = { dismissCount++ },
+                    page = 1,
+                    pageCount = 2
+                )
+            }
+        }
+        compose.onNodeWithText("Map navigation").performScrollTo().performClick()
+        Espresso.pressBack()
+        compose.runOnIdle {
+            assertEquals(1, dismissCount)
+            assertEquals(null, saved)
+        }
     }
 }

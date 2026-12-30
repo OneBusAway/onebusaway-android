@@ -101,7 +101,7 @@ fun HelpFeature(
             SearchWorkflowChoiceDialog(
                 initial = viewModel.searchWorkflowStart(),
                 onSave = viewModel::chooseSearchResultMode,
-                onDismiss = viewModel::finishMigrationPage,
+                onDismiss = viewModel::dismissMigration,
                 page = migrationPage,
                 pageCount = state.migrationPages.size
             )
@@ -110,7 +110,7 @@ fun HelpFeature(
             ArrivalDisplayChoiceDialog(
                 initial = viewModel.arrivalDisplayStart(),
                 onSave = viewModel::chooseArrivalDisplayDefault,
-                onDismiss = viewModel::finishMigrationPage,
+                onDismiss = viewModel::dismissMigration,
                 page = migrationPage,
                 pageCount = state.migrationPages.size,
                 onBack = if (migrationPage > 1) viewModel::previousMigrationPage else null

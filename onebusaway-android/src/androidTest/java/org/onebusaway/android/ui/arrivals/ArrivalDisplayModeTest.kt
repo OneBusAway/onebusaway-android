@@ -42,6 +42,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -205,6 +206,30 @@ class ArrivalDisplayModeTest {
         composeRule.onNodeWithText("Back").performClick()
         composeRule.runOnIdle {
             assertEquals(1, backCount)
+            assertEquals(null, saved)
+        }
+    }
+
+    @Test
+    fun systemBackDismissesPageTwoInsteadOfCallingOnBack() {
+        var saved: ArrivalDisplayMode? = null
+        var dismissCount = 0
+        var backCount = 0
+        composeRule.setContent {
+            ArrivalDisplayChoiceDialog(
+                onSave = { saved = it },
+                onDismiss = { dismissCount++ },
+                page = 2,
+                pageCount = 2,
+                onBack = { backCount++ }
+            )
+        }
+        composeRule.onNodeWithContentDescription("Page 2 of 2").assertIsDisplayed()
+        composeRule.onNodeWithText("Route").performClick()
+        Espresso.pressBack()
+        composeRule.runOnIdle {
+            assertEquals(1, dismissCount)
+            assertEquals(0, backCount)
             assertEquals(null, saved)
         }
     }

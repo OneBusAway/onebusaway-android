@@ -105,7 +105,7 @@ object ObaRequestErrors {
             HttpURLConnection.HTTP_INTERNAL_ERROR ->
                 context.getString(R.string.internal_error)
             HttpURLConnection.HTTP_BAD_GATEWAY ->
-                context.getString(R.string.bad_gateway_error)
+                context.getString(R.string.bad_gateway_error, context.getString(R.string.app_name))
             ObaApi.OBA_OUT_OF_MEMORY ->
                 context.getString(R.string.out_of_memory_error)
             else ->

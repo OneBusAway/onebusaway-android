@@ -131,6 +131,8 @@
     <string name="analytics_label_button_press_feedback">send_feedback</string>
     <string name="analytics_label_button_press_open_source">github</string>
     <string name="analytics_label_button_press_donate">preference_donate</string>
+    <string name="analytics_label_button_press_donation_remind_later">donation_remind_later</string>
+    <string name="analytics_label_button_press_donation_stop_asking">donation_stop_asking</string>
     <string name="analytics_label_button_press_powered_by_oba">preference_power_by_oba</string>
     <string name="analytics_label_button_press_about">preference_about</string>
     <string name="analytics_label_button_press_map_icon">Clicked MapStopIcon</string>

@@ -649,8 +649,6 @@
     <string name="donation_view_donate_now_button">Lahjoita Nyt</string>
     <string name="donation_dismiss_dialog_title">Ole hyvä äläkä hylkää tätä pyyntöä</string>
     <string name="donation_dismiss_dialog_body">%1$s on vapaaehtoisten pyörittämä organisaatio, jolla on lähes ei lainkaan rahoitusta. Tarvitsemme apuasi pitääksemme tämän sovelluksen toiminnassa.</string>
-    <string name="donation_dismiss_dialog_remind_me_checkbox">Muistuta Minua</string>
-    <string name="donation_dismiss_dialog_maybe_later_button">Ehkä Myöhemmin</string>
     <string name="donation_dismiss_dialog_back_button">Takaisin</string>
     <string name="title_activity_donation_learn_more">Miksi tarvitsemme apuasi</string>
     <!-- "(c)" here is the "501(c)(3)" US tax-code designation, not a copyright symbol. -->

@@ -15,13 +15,14 @@
  */
 package org.onebusaway.android.ui.home.donation
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,10 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,6 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -54,7 +56,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import org.onebusaway.android.R
-import org.onebusaway.android.ui.compose.components.CheckboxRow
 import org.onebusaway.android.util.ExternalIntents
 
 /**
@@ -99,7 +100,7 @@ fun DonationFeature(
             onClose = viewModel::requestDismiss,
             onLearnMore = viewModel::learnMore,
             onDonate = viewModel::donate,
-            onMaybeLater = viewModel::maybeLater,
+            onDismissChoice = viewModel::confirmDismiss,
             onCancelDismiss = viewModel::cancelDismiss
         )
     }
@@ -116,7 +117,7 @@ class DonationCallbacks(
     val onClose: () -> Unit,
     val onLearnMore: () -> Unit,
     val onDonate: () -> Unit,
-    val onMaybeLater: (DonationDismissChoice) -> Unit,
+    val onDismissChoice: (DonationDismissChoice) -> Unit,
     val onCancelDismiss: () -> Unit
 )
 
@@ -144,7 +145,7 @@ fun DonationOverlay(
     }
     if (dismissDialogVisible) {
         DonationDismissDialog(
-            onMaybeLater = callbacks.onMaybeLater,
+            onDismissChoice = callbacks.onDismissChoice,
             onCancel = callbacks.onCancelDismiss
         )
     }
@@ -202,55 +203,53 @@ fun DonationCard(
     }
 }
 
-/**
- * Confirmation when the user closes the donation card. Two outlined action groups: "back", and
- * "maybe later" + its trailing "remind me" checkbox together (the checkbox chooses between
- * [DonationDismissChoice.REMIND_LATER] and [DonationDismissChoice.STOP_ASKING], so grouping them in
- * one outline shows they act as a pair). The checkbox state is local to the dialog, so it starts
- * opted-in each time the dialog is opened.
- */
 @Composable
 private fun DonationDismissDialog(
-    onMaybeLater: (DonationDismissChoice) -> Unit,
+    onDismissChoice: (DonationDismissChoice) -> Unit,
     onCancel: () -> Unit
 ) {
-    var remindMe by remember { mutableStateOf(true) }
-    val choice = if (remindMe) DonationDismissChoice.REMIND_LATER else DonationDismissChoice.STOP_ASKING
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.donation_dismiss_dialog_title)) },
-        text = {
-            Text(stringResource(R.string.donation_dismiss_dialog_body, stringResource(R.string.app_name)))
-        },
-        confirmButton = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    // Matches the outline OutlinedButton draws for "back", so the two groups read as peers.
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline,
-                        shape = RoundedCornerShape(24.dp)
-                    )
-                    // The group owns its inset off its own curve, so its children stay shape-agnostic
-                    // and reordering them can't break the clearance. Only the trailing edge needs it —
-                    // the leading child is a button, which brings its own content padding.
-                    .padding(end = 16.dp)
-            ) {
-                TextButton(onClick = { onMaybeLater(choice) }) {
-                    Text(stringResource(R.string.donation_dismiss_dialog_maybe_later_button))
-                }
-                CheckboxRow(
-                    label = stringResource(R.string.donation_dismiss_dialog_remind_me_checkbox),
-                    checked = remindMe,
-                    onCheckedChange = { remindMe = it }
-                )
-            }
-        },
+        text = { DonationDismissContent(onDismissChoice) },
+        confirmButton = {},
         dismissButton = {
             OutlinedButton(onClick = onCancel) {
                 Text(stringResource(R.string.donation_dismiss_dialog_back_button))
             }
         }
     )
+}
+
+/** Scroll the title, body and choices together at large font sizes, keeping Back in the dialog footer. */
+@Composable
+internal fun DonationDismissContent(onDismissChoice: (DonationDismissChoice) -> Unit) {
+    val primary = colorResource(R.color.theme_primary)
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.donation_dismiss_dialog_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            text = stringResource(R.string.donation_dismiss_dialog_body, stringResource(R.string.app_name)),
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+        OutlinedButton(
+            onClick = { onDismissChoice(DonationDismissChoice.REMIND_LATER) },
+            colors = ButtonDefaults.buttonColors(containerColor = primary, contentColor = Color.White),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.donation_dismiss_dialog_remind_later_button), textAlign = TextAlign.Center)
+        }
+        OutlinedButton(
+            onClick = { onDismissChoice(DonationDismissChoice.STOP_ASKING) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.donation_dismiss_dialog_stop_asking_button), textAlign = TextAlign.Center, color = primary)
+        }
+    }
 }

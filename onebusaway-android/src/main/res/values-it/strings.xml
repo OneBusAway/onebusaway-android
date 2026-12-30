@@ -861,8 +861,6 @@
     <string name="donation_view_donate_now_button">Dona Ora</string>
     <string name="donation_dismiss_dialog_title">Per favore, non ignorare questa richiesta</string>
     <string name="donation_dismiss_dialog_body">%1$s è un’organizzazione gestita da volontari con quasi nessun finanziamento. Abbiamo bisogno del tuo aiuto per mantenere questa app in funzione.</string>
-    <string name="donation_dismiss_dialog_remind_me_checkbox">Ricordamelo</string>
-    <string name="donation_dismiss_dialog_maybe_later_button">Forse Più Tardi</string>
     <string name="donation_dismiss_dialog_back_button">Indietro</string>
     <string name="title_activity_donation_learn_more">Perché abbiamo bisogno del tuo aiuto</string>
     <!-- "(c)" here is the "501(c)(3)" US tax-code designation, not a copyright symbol. -->

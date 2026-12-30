@@ -648,7 +648,7 @@ private fun StopMenuAction(menu: StopFocusMenu, expanded: Boolean, onExpandedCha
                     navigate()
                 }
             }
-            MenuRow(R.string.view_arrivals_only) {
+            MenuRow(R.string.stop_info_option_show_as_list) {
                 onExpandedChange(false)
                 menu.onShowArrivals()
             }

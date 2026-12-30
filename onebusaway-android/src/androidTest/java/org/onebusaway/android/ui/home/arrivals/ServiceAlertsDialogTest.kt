@@ -9,10 +9,16 @@
  */
 package org.onebusaway.android.ui.home.arrivals
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,6 +51,30 @@ class ServiceAlertsDialogTest {
         isStale = false,
         alerts = listOf(alert)
     )
+
+    @Test
+    fun openDialogFollowsHostWidthChanges() {
+        val hostWidth = mutableStateOf(240.dp)
+        composeRule.setContent {
+            Box(Modifier.width(hostWidth.value)) {
+                ServiceAlertsDialog(
+                    content = content,
+                    onShowAlert = {},
+                    onHideAlert = {},
+                    onShowHiddenAlerts = {},
+                    onHideAllAlerts = {},
+                    onDismiss = {}
+                )
+            }
+        }
+
+        val panel = composeRule.onNodeWithTag("focus_alert_panel")
+        panel.assertWidthIsEqualTo(216.dp)
+        composeRule.runOnIdle { hostWidth.value = 300.dp }
+        panel.assertWidthIsEqualTo(270.dp)
+        composeRule.runOnIdle { hostWidth.value = 240.dp }
+        panel.assertWidthIsEqualTo(216.dp)
+    }
 
     @Test
     fun summaryOpensTheSelectedAlert() {

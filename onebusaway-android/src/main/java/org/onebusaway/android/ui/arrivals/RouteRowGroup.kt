@@ -86,17 +86,47 @@ data class RouteRowGroup(val trips: List<ArrivalInfo>) {
     /** The direction name shown on top of the row (may be blank). */
     val headsign: String? get() = representative.headsign
 
-    /** A stable LazyColumn key: route + numeric direction, falling back to headsign when unavailable. */
+    /** A stable LazyColumn key: route + numeric direction (when available) + headsign. */
     val key: String get() = routeRowKey(routeId, directionId, headsign)
 }
 
 /** Stable identity shared by grouping, LazyColumn, and the home drawer's reactive row selection. */
 internal fun routeRowKey(routeId: String, headsign: String?): String = routeRowKey(routeId, null, headsign)
 
-/** Direction id is authoritative when available; headsign remains a legacy nullable fallback. */
-internal fun routeRowKey(routeId: String, directionId: Int?, headsign: String?): String = "$routeId\u0000${directionId?.let { "direction:$it" } ?: headsign.orEmpty()}"
+/**
+ * Combines route, numeric direction id (when available), and normalized destination headsign so
+ * trips in the same GTFS direction with different destinations stay in distinct rows (#2485),
+ * while identical headsigns in opposite directions still stay separated (#2146).
+ */
+internal fun routeRowKey(routeId: String, directionId: Int?, headsign: String?): String {
+    val directionPart = directionId?.let { "direction:$it" }.orEmpty()
+    val headsignPart = normalizeRouteHeadsign(headsign)
+    return "$routeId\u0000$directionPart\u0000$headsignPart"
+}
 
-/** The grouping key for a (route, direction): a blank headsign and a null headsign group together. */
+private fun normalizeRouteHeadsign(headsign: String?): String = headsign?.trim()?.takeIf { it.isNotEmpty() }.orEmpty()
+
+private data class ParsedRouteRowKey(
+    val routeId: String,
+    val directionId: Int?,
+    val headsign: String
+)
+
+private fun parseRouteRowKey(key: String?): ParsedRouteRowKey? {
+    if (key == null) return null
+    val parts = key.split('\u0000', limit = 3)
+    if (parts.size != 3) return null
+    val directionId = parts[1].removePrefix("direction:")
+        .takeIf { parts[1].startsWith("direction:") }
+        ?.toIntOrNull()
+    return ParsedRouteRowKey(
+        routeId = parts[0],
+        directionId = directionId,
+        headsign = parts[2]
+    )
+}
+
+/** The grouping key for a (route, direction, headsign): a blank headsign and a null headsign group together. */
 private fun RouteDirectionItem.groupKey(): String = routeRowKey(routeId, directionId, headsign)
 
 /**
@@ -216,6 +246,19 @@ internal fun resolveSelectedRouteGroupKey(
     routeId: String?
 ): String? {
     groups.firstOrNull { it.key == requestedKey }?.let { return it.key }
+    val parsed = parseRouteRowKey(requestedKey)
+    val effectiveRouteId = routeId ?: parsed?.routeId
+    if (parsed != null && effectiveRouteId != null && parsed.routeId == effectiveRouteId) {
+        if (parsed.directionId != null) {
+            groups.filter { it.routeId == effectiveRouteId && it.directionId == parsed.directionId }
+                .singleOrNull()
+                ?.let { return it.key }
+        } else if (parsed.headsign.isNotEmpty()) {
+            groups.filter {
+                it.routeId == effectiveRouteId && normalizeRouteHeadsign(it.headsign) == parsed.headsign
+            }.singleOrNull()?.let { return it.key }
+        }
+    }
     if (routeId == null) return null
     return groups.filter { it.routeId == routeId }.singleOrNull()?.key
 }

@@ -667,7 +667,7 @@
     <string name="ri_user_lastname_hint">Apellidos</string>
     <string name="ri_user_email_hint">Correo electrónico</string>
     <string name="ri_user_phone_hint">Número de Teléfono</string>
-    <string name="ri_no_trip">No hay tiempos de llegada, por favor, regrese mas tarde.</string>
+    <string name="ri_no_trip">No hay viajes en esta parada en los últimos %1$d minutos ni en los próximos %2$d minutos.</string>
     <string name="ri_anonymous_checkbox">Mantenerlo anónimo</string>
     <string name="ri_unsuccessful_submit">Ocurrio un error durante el envío, por favor, intenta más tarde.</string>
 

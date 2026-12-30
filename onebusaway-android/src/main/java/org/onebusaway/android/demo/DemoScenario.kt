@@ -125,11 +125,11 @@ object DemoScenario {
 
     /**
      * Every run of every demo route that will call at [stopId] within the arrivals horizon of [nowMs],
-     * paired with the stop, in ascending order of arrival. Runs that already passed the stop are gone
-     * from the list — an arrivals board shows what you can still catch.
+     * paired with the stop, in ascending order of arrival. Only the report picker asks for
+     * [minutesBefore] to include calls that have already passed.
      */
-    fun arrivalsAt(fixture: DemoTransitFixture, stopId: String, nowMs: Long): List<DemoStopCall> = fixture.routeStops.keys
-        .flatMap { routeId -> callsAt(fixture, routeId, stopId, nowMs) }
+    fun arrivalsAt(fixture: DemoTransitFixture, stopId: String, nowMs: Long, minutesBefore: Int = 0): List<DemoStopCall> = fixture.routeStops.keys
+        .flatMap { routeId -> callsAt(fixture, routeId, stopId, nowMs, minutesBefore) }
         .sortedBy { it.arrivalTimeMs }
 
     /** As [arrivalsAt], but for one route — the per-route half the whole-stop query is built from. */
@@ -137,7 +137,8 @@ object DemoScenario {
         fixture: DemoTransitFixture,
         routeId: String,
         stopId: String,
-        nowMs: Long
+        nowMs: Long,
+        minutesBefore: Int
     ): List<DemoStopCall> {
         val service = SERVICE[routeId] ?: return emptyList()
         val geometry = fixture.routeStops[routeId] ?: return emptyList()
@@ -150,11 +151,12 @@ object DemoScenario {
         val newest = service.indexAt(
             nowMs + (ARRIVALS_HORIZON_SECONDS - reachSeconds + DEVIATION_SLACK_SECONDS) * 1000L
         )
-        val oldest = service.indexAt(nowMs - (reachSeconds + DEVIATION_SLACK_SECONDS) * 1000L)
+        val start = nowMs - minutesBefore * 60_000L
+        val oldest = service.indexAt(start - (reachSeconds + DEVIATION_SLACK_SECONDS) * 1000L)
         return (oldest..newest)
             .map { run(routeId, service, geometry, it) }
             .map { DemoStopCall(it, stopId, it.timeAtDistance(stopDistance), stopDistance) }
-            .filter { it.arrivalTimeMs >= nowMs && it.arrivalTimeMs <= nowMs + ARRIVALS_HORIZON_SECONDS * 1000L }
+            .filter { it.arrivalTimeMs >= start && it.arrivalTimeMs <= nowMs + ARRIVALS_HORIZON_SECONDS * 1000L }
     }
 
     /** The run with [tripId], or null when no demo run has that id. */

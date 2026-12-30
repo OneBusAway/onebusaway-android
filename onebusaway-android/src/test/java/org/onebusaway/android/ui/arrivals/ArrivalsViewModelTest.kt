@@ -91,7 +91,8 @@ private class FakeArrivalsRepository(
 
     override suspend fun getArrivals(
         stopId: String,
-        minutesAfter: Int
+        minutesAfter: Int,
+        forReport: Boolean
     ): Result<ArrivalsData> {
         val call = requestedMinutesAfter.size
         requestedMinutesAfter.add(minutesAfter)

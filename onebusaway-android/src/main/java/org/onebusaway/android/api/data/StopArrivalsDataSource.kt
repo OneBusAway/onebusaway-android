@@ -120,15 +120,15 @@ interface StopArrivalsDataSource {
      * One arrivals fetch at [minutesAfter]. [Result.failure] (IO / HTTP / non-OK code via
      * [requireData]) rather than throwing; the caller owns the widen-on-empty + stale-fallback policy.
      */
-    suspend fun arrivals(stopId: String, minutesAfter: Int): Result<StopArrivals>
+    suspend fun arrivals(stopId: String, minutesAfter: Int, minutesBefore: Int? = null): Result<StopArrivals>
 }
 
 class DefaultStopArrivalsDataSource @Inject constructor(
     private val api: ObaApiProvider
 ) : StopArrivalsDataSource {
 
-    override suspend fun arrivals(stopId: String, minutesAfter: Int): Result<StopArrivals> = api.call {
-        val envelope = it.arrivalsAndDeparturesForStop(stopId, minutesAfter)
+    override suspend fun arrivals(stopId: String, minutesAfter: Int, minutesBefore: Int?): Result<StopArrivals> = api.call {
+        val envelope = it.arrivalsAndDeparturesForStop(stopId, minutesAfter, minutesBefore)
         StopArrivals(envelope.requireData(), serverNowOrDeviceClock(envelope.currentTime), minutesAfter)
     }.onFailure { Log.e(TAG, "arrivals($stopId) failed", it) }
 

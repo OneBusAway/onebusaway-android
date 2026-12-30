@@ -35,10 +35,13 @@ fun convertArrivals(
     context: Context,
     arrivals: List<ArrivalData>,
     ms: ServerTime,
-    includeArrivalDepartureInStatusLabel: Boolean
+    includeArrivalDepartureInStatusLabel: Boolean,
+    includeDeparted: Boolean = false
 ): List<ArrivalInfo> {
-    val showNegativeArrivals = PreferencesEntryPoint.get(context)
-        .getBoolean(R.string.preference_key_show_negative_arrivals, true)
+    // Someone reporting a missed trip needs it even if they hide past trips on the board.
+    val showNegativeArrivals = includeDeparted ||
+        PreferencesEntryPoint.get(context)
+            .getBoolean(R.string.preference_key_show_negative_arrivals, true)
     return arrivals
         .map { ArrivalInfo(context, it, ms, includeArrivalDepartureInStatusLabel) }
         .filter { it.eta >= 0 || showNegativeArrivals }

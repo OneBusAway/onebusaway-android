@@ -90,8 +90,11 @@ class DefaultArrivalsRepositoryTest {
         val requestedMinutes = mutableListOf<Int>()
         lateinit var respond: (minutesAfter: Int) -> Result<StopArrivals>
 
-        override suspend fun arrivals(stopId: String, minutesAfter: Int): Result<StopArrivals> {
+        val requestedMinutesBefore = mutableListOf<Int?>()
+
+        override suspend fun arrivals(stopId: String, minutesAfter: Int, minutesBefore: Int?): Result<StopArrivals> {
             requestedMinutes.add(minutesAfter)
+            requestedMinutesBefore.add(minutesBefore)
             return respond(minutesAfter)
         }
     }
@@ -213,9 +216,10 @@ class DefaultArrivalsRepositoryTest {
         override fun convert(
             arrivals: List<ArrivalData>,
             now: ServerTime,
-            includeArrivalDepartureInStatusLabel: Boolean
+            includeArrivalDepartureInStatusLabel: Boolean,
+            includeDeparted: Boolean
         ): List<ArrivalInfo> = arrivals.map { ArrivalInfo(null, it, now, includeArrivalDepartureInStatusLabel) }
-            .filter { it.eta >= 0 }
+            .filter { it.eta >= 0 || includeDeparted }
 
         override fun stopErrorMessage(code: Int): String = "stop-error-$code"
     }
@@ -299,6 +303,29 @@ class DefaultArrivalsRepositoryTest {
     )
 
     // --- Fresh loads ------------------------------------------------------------------------------
+
+    @Test
+    fun `report picker can select a trip that left 15 minutes ago even when the board hides it`() = runTest {
+        val source = FakeStopArrivalsDataSource().apply {
+            respond = { Result.success(snapshot(arrivalAt = T0 - 15 * 60_000L)) }
+        }
+        val board = repository(source).getArrivals(STOP_ID, 65).getOrThrow()
+        assertTrue(board.arrivals.isEmpty())
+        val picker = repository(source).getArrivals(STOP_ID, 65, forReport = true).getOrThrow()
+        assertEquals(listOf(null, 30), source.requestedMinutesBefore)
+        assertEquals(listOf("trip-A"), picker.arrivals.map { it.tripId })
+    }
+
+    @Test
+    fun `an empty report stops after one request`() = runTest {
+        val source = FakeStopArrivalsDataSource().apply {
+            respond = { Result.success(snapshot(hasArrivals = false)) }
+        }
+        val picker = repository(source).getArrivals(STOP_ID, 65, forReport = true).getOrThrow()
+        assertTrue(picker.arrivals.isEmpty())
+        assertEquals(listOf(65), source.requestedMinutes)
+        assertEquals(listOf(30), source.requestedMinutesBefore)
+    }
 
     @Test
     fun `a fresh load publishes a lastLoaded snapshot consistent with the displayed trips`() = runTest {

@@ -722,7 +722,7 @@
     <string name="ri_user_lastname_hint">Sukunimi</string>
     <string name="ri_user_email_hint">Sähköposti</string>
     <string name="ri_user_phone_hint">Puhelinnumero</string>
-    <string name="ri_no_trip">Ei saapumisaikoja, tarkista myöhemmin uudelleen.</string>
+    <string name="ri_no_trip">Tällä pysäkillä ei ole vuoroja edellisten %1$d minuutin eikä seuraavien %2$d minuutin aikana.</string>
     <string name="ri_anonymous_checkbox">Pidä nimettömänä</string>
     <string name="ri_unsuccessful_submit">Lähetyksessä tapahtui virhe, yritä myöhemmin uudelleen.</string>
 

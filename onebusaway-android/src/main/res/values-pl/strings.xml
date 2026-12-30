@@ -598,7 +598,7 @@
     <string name="ri_user_lastname_hint">Nazwisko</string>
     <string name="ri_user_email_hint">Email</string>
     <string name="ri_user_phone_hint">Numer telefonu</string>
-    <string name="ri_no_trip">Brak czasów przyjazdu, sprawdź później.</string>
+    <string name="ri_no_trip">Na tym przystanku nie ma kursów z ostatnich %1$d minut ani na najbliższe %2$d minut.</string>
     <string name="ri_anonymous_checkbox">Zachowaj anonimowość</string>
     <string name="ri_unsuccessful_submit">Podczas wysyłania wystąpił błąd, spróbuj ponownie później.</string>
 

@@ -236,10 +236,12 @@ fun InfrastructureIssueDestination(navController: NavController) {
         ) {
             // Replaces the XML CustomScrollView: a vertical scroll holding the fixed-height map, the
             // controls, and the form container (each wrap_content), matching the original arrangement.
+            val scroll = rememberScrollState()
+            val scope = rememberCoroutineScope()
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
             ) {
                 ObaMap(
                     host = mapViewModel.host,
@@ -267,7 +269,11 @@ fun InfrastructureIssueDestination(navController: NavController) {
 
                     is ReportTarget.TripProblem ->
                         if (target.arrival == null) {
-                            ArrivalsPickerInline(target.stop, activity, viewModel)
+                            ArrivalsPickerInline(target.stop, activity, viewModel) {
+                                mapViewModel.onMapTapped()
+                                viewModel.onChangeTripStop()
+                                scope.launch { scroll.animateScrollTo(0) }
+                            }
                         } else {
                             StopTripProblemForm(target.stop, target.arrival, viewModel) { formSubmit = it }
                         }
@@ -406,7 +412,8 @@ private fun StopTripProblemForm(
 private fun ArrivalsPickerInline(
     stop: ObaStop,
     activity: AppCompatActivity,
-    issueViewModel: InfrastructureIssueViewModel
+    issueViewModel: InfrastructureIssueViewModel,
+    onChangeStop: () -> Unit
 ) {
     // Not hiltViewModel(): ArrivalsViewModel is deliberately plain @AssistedInject rather than
     // @HiltViewModel, because the home sheet builds it against a non-Hilt-aware per-stop
@@ -420,7 +427,7 @@ private fun ArrivalsPickerInline(
             }
         }
     )
-    SimpleArrivalsPicker(arrivalsViewModel) { arrival ->
+    SimpleArrivalsPicker(arrivalsViewModel, onChangeStop) { arrival ->
         issueViewModel.onArrivalSelected(arrival.toTripReportContext())
     }
 }

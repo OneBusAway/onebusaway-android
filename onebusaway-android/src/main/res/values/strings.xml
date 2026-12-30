@@ -841,7 +841,9 @@
     <string name="ri_user_lastname_hint">Last name</string>
     <string name="ri_user_email_hint">Email</string>
     <string name="ri_user_phone_hint">Phone number</string>
-    <string name="ri_no_trip">No arrival times, please check back later.</string>
+    <string name="ri_no_trip">No trips at this stop in the last %1$d min or the next %2$d min.</string>
+    <string name="ri_recent_departures">Recently departed</string>
+    <string name="ri_change_stop">Choose a different stop on the map</string>
     <string name="ri_anonymous_checkbox">Keep it anonymous</string>
     <string name="ri_unsuccessful_submit">An error occurred during submission, please try again later.</string>
     <string name="ri_successful_submit">Your issue has been successfully reported</string>

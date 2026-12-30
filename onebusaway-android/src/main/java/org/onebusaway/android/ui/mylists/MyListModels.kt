@@ -47,7 +47,7 @@ sealed interface StopArrivals {
     data object Loading : StopArrivals
 
     /** Fetch complete; [badges] may be empty (no upcoming arrivals). */
-    data class Loaded(val badges: List<ArrivalBadge>) : StopArrivals
+    data class Loaded(val badges: List<ArrivalBadge>, val hiddenRouteCount: Int = 0) : StopArrivals
 }
 
 /**

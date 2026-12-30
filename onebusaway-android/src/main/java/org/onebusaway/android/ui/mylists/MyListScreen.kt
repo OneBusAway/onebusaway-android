@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -164,8 +165,8 @@ fun StopRow(
     }
 }
 
-/** The starred-stops live arrivals: a spinner while loading, then a scrollable row of badges (hidden
- *  when there are none). Null means this list doesn't show arrivals (e.g. recents). [onStopClick] is
+/** The starred-stops live arrivals: a spinner while loading, then badges or a note if the filter
+ *  leaves no arrivals. Null means this list doesn't show arrivals (e.g. recents). [onStopClick] is
  *  the enclosing row's tap, which a trackable badge has to re-offer (see [ArrivalBadgeChip]). */
 @Composable
 private fun ArrivalsRow(
@@ -189,6 +190,17 @@ private fun ArrivalsRow(
                     ArrivalBadgeChip(badge, onToggleTracking, onStopClick)
                 }
             }
+        } else if (arrivals.hiddenRouteCount > 0) {
+            val count = arrivals.hiddenRouteCount
+            Text(
+                text = stringResource(
+                    R.string.starred_stop_no_visible_arrivals,
+                    pluralStringResource(R.plurals.stop_info_hidden_routes, count, count)
+                ),
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

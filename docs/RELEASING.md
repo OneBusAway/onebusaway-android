@@ -46,8 +46,8 @@ rationale — which is precisely how it came to be misread. Hence writing it dow
    [Android CI Build](../.github/workflows/android.yml). The release workflow does not re-run the
    test suite — it takes ~20 minutes and needs an emulator — though the release build is itself a
    real compile gate, since it runs R8 and resource shrinking that the debug CI path never touches.
-2. **Set `versionName`** in `onebusaway-android/build.gradle.kts`. This is the only version field
-   you edit by hand: `versionCode` is auto-incremented from the highest code already on Play (the
+2. **Set `versionName`** in `onebusaway-android/build.gradle.kts`. Leave `versionCode` alone.
+   The build automatically increments the highest code already on Play (the
    `resolutionStrategy = AUTO` in the `play {}` block), so the number checked into the file is only
    a fallback for builds without Play credentials.
 
@@ -61,6 +61,10 @@ rationale — which is precisely how it came to be misread. Hence writing it dow
      store listing declares; adding others would fail the publish. See the [README][playreadme].
    - `main_help_whatsnew` in `onebusaway-android/src/main/res/values/strings.xml` (and the
      `values-*` translations) — the in-app what's-new dialog. Same release, same audience.
+
+   The app detects changes to the default English `main_help_whatsnew` automatically.
+   There is no release notes counter to update.
+
 4. **Run the workflow.** Actions → Release to Google Play → Run workflow, on the commit you picked.
    - `track`: leave it at `alpha`. That is closed testing, and the only track with an audience
      already attached.
@@ -110,12 +114,16 @@ on the existing release; none of them needs another build.
 On a closed track a stage is usually pointless: the audience is small enough that 10% of it may be
 nobody, and the closed track is already the staging mechanism.
 
-Users do at least get an explanation on the first launch after an update, whichever track they are
-on — `HelpViewModel.maybeAutoShowWhatsNew` shows the what's-new dialog once when the stored
-`whatsNewVer` is below the running `VERSION_CODE`. That is an explanation after the fact, though,
-not consent before it.
+On every track, [HelpViewModel][helpvm] shows What's New on a fresh install and when the
+fingerprint of the English notes differs from the one saved at the last showing. The dialog
+uses the rider's language. A build number change, a language switch or a translation-only edit
+leaves it closed. Riders can always reopen **Help → What's New**.
+
+For upgrades from builds that recorded only a version, the app treats the 26.4.2 notes as
+already seen. The fingerprint of that release is a fixed migration value.
 
 [playreadme]: ../onebusaway-android/src/oba/play/README.md
+[helpvm]: ../onebusaway-android/src/main/java/org/onebusaway/android/ui/home/help/HelpViewModel.kt
 
 ## Repository secrets
 

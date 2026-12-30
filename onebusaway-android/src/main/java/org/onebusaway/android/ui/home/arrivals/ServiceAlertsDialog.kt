@@ -15,6 +15,7 @@
  */
 package org.onebusaway.android.ui.home.arrivals
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,11 +35,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -57,15 +57,7 @@ internal fun ServiceAlertsDialog(
     onHideAllAlerts: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // The dialog can measure twice with widths a pixel apart. Keep the swipe anchors stable
-    // by taking 90% of the host window once, before measuring the dialog.
-    val panelWidth = with(LocalDensity.current) {
-        (LocalWindowInfo.current.containerSize.width * 0.9f).toDp()
-    }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    ServiceAlertsWindow(onDismiss) { panelWidth ->
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -111,6 +103,24 @@ internal fun ServiceAlertsDialog(
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ServiceAlertsWindow(
+    onDismiss: () -> Unit,
+    content: @Composable (Dp) -> Unit
+) {
+    // The dialog itself can alternate between two widths a pixel apart. Measure the host
+    // instead, so the swipe anchors stay stable but still follow a resize or rotation.
+    BoxWithConstraints {
+        val panelWidth = maxWidth * 0.9f
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            content(panelWidth)
         }
     }
 }

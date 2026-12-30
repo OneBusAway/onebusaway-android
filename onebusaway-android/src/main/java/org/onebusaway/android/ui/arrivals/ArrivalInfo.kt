@@ -126,6 +126,12 @@ class ArrivalInfo(
     val shortName: String? get() = data.shortName
     val routeLongName: String? get() = data.routeLongName
 
+    /** True when riders may arrive on this trip at this stop; false marks the trip's last stop (#851). */
+    val arrivalEnabled: Boolean get() = data.arrivalEnabled
+
+    /** True when riders may depart on this trip at this stop; false marks the trip's first stop (#851). */
+    val departureEnabled: Boolean get() = data.departureEnabled
+
     /**
      * True when a live vehicle is actively serving this trip and has a plottable position right now
      * (#1992): the ETA pill shows the "on the map" pin instead of the rss glyph, since tapping it would

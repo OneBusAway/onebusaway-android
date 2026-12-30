@@ -81,13 +81,18 @@ class ArrivalsViewModel @AssistedInject constructor(
         combine(
             loaded,
             repository.alertHideState(),
-            // Paired only to stay within combine's five typed sources; both are per-route overlays.
-            combine(repository.favoriteRouteIds(), repository.hiddenRouteIds(stopId), ::Pair),
+            // Combined only to stay within combine's five typed sources; all three are per-stop
+            // board-filter overlays.
+            combine(
+                repository.favoriteRouteIds(),
+                repository.hiddenRouteIds(stopId),
+                repository.arrivalDepartureFilter(stopId)
+            ) { favoriteRouteIds, hiddenRouteIds, filter -> Triple(favoriteRouteIds, hiddenRouteIds, filter) },
             trackedRoutes.trackedKeys,
             fatalError
-        ) { data, hideState, (favoriteRouteIds, hiddenRouteIds), trackedRows, error ->
+        ) { data, hideState, (favoriteRouteIds, hiddenRouteIds, arrivalDepartureFilter), trackedRows, error ->
             when {
-                data != null -> data.toContent(hideState, favoriteRouteIds, hiddenRouteIds, trackedRows)
+                data != null -> data.toContent(hideState, favoriteRouteIds, hiddenRouteIds, arrivalDepartureFilter, trackedRows)
                 error != null -> ArrivalsUiState.Error(error)
                 else -> ArrivalsUiState.Loading
             }
@@ -235,6 +240,11 @@ class ArrivalsViewModel @AssistedInject constructor(
         viewModelScope.launch { repository.setHiddenRoutes(stopId, routeIds) }
     }
 
+    /** Sets the stop's arrivals/departures filter (#851); persisted per stop with no reload. */
+    fun setArrivalDepartureFilter(filter: ArrivalDepartureFilter) {
+        viewModelScope.launch { repository.setArrivalDepartureFilter(stopId, filter) }
+    }
+
     /** Hides every currently active alert (the alerts dialog's "hide alerts" action). The reactive
      *  [state] picks up the write with no refresh. */
     fun hideAllAlerts() {
@@ -287,6 +297,7 @@ class ArrivalsViewModel @AssistedInject constructor(
         hideState: AlertHideState,
         favoriteRouteIds: Set<String>,
         hiddenRouteIds: Set<String>,
+        arrivalDepartureFilter: ArrivalDepartureFilter,
         trackedRows: Set<TrackedRouteKey>
     ): ArrivalsUiState.Content {
         val shown = activeAlerts.filterNot { hideState.isHidden(it, hideAlertsByDefault) }
@@ -311,7 +322,8 @@ class ArrivalsViewModel @AssistedInject constructor(
             stopRouteIds = stopRouteIds,
             // Only routes the stop still serves: a stored id it no longer serves hides nothing, and
             // counting it would announce a hidden route the rider can't find.
-            hiddenRouteIds = hiddenRouteIds intersect stopRouteIds
+            hiddenRouteIds = hiddenRouteIds intersect stopRouteIds,
+            arrivalDepartureFilter = arrivalDepartureFilter
         )
     }
 }

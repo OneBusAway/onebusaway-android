@@ -89,6 +89,9 @@ private class FakeArrivalsRepository(
     /** The routes hidden at the stop (#2366); [setHiddenRoutes] writes it as the real store would. */
     val hiddenRoutes = MutableStateFlow<Set<String>>(emptySet())
 
+    /** The stop's arrivals/departures filter (#851); [setArrivalDepartureFilter] writes it. */
+    val arrivalDepartureFilter = MutableStateFlow(ArrivalDepartureFilter.BOTH)
+
     override suspend fun getArrivals(
         stopId: String,
         minutesAfter: Int
@@ -116,6 +119,12 @@ private class FakeArrivalsRepository(
 
     override suspend fun setHiddenRoutes(stopId: String, routeIds: Set<String>) {
         hiddenRoutes.value = routeIds
+    }
+
+    override fun arrivalDepartureFilter(stopId: String): Flow<ArrivalDepartureFilter> = arrivalDepartureFilter
+
+    override suspend fun setArrivalDepartureFilter(stopId: String, filter: ArrivalDepartureFilter) {
+        arrivalDepartureFilter.value = filter
     }
 
     override suspend fun hideAlerts(ids: List<String>) {
@@ -582,5 +591,36 @@ class ArrivalsViewModelTest {
         repository.hiddenRoutes.value = setOf("A", "withdrawn")
 
         assertEquals(setOf("A"), viewModel.hiddenRouteIds)
+    }
+
+    // --- The per-stop arrivals/departures filter (#851) -------------------------------------------
+
+    private val ArrivalsViewModel.arrivalDepartureFilter
+        get() = (state.value as ArrivalsUiState.Content).arrivalDepartureFilter
+
+    @Test
+    fun `the stop's arrivals departures filter is persisted without a reload`() = runTest {
+        val (viewModel, repository) = filterViewModel()
+        assertEquals(ArrivalDepartureFilter.BOTH, viewModel.arrivalDepartureFilter)
+
+        viewModel.setArrivalDepartureFilter(ArrivalDepartureFilter.DEPARTURES)
+        advanceUntilIdle()
+
+        assertEquals(ArrivalDepartureFilter.DEPARTURES, repository.arrivalDepartureFilter.value)
+        assertEquals(ArrivalDepartureFilter.DEPARTURES, viewModel.arrivalDepartureFilter)
+        // Only the initial load, no refetch for a filter change.
+        assertEquals(1, repository.requestedMinutesAfter.size)
+    }
+
+    @Test
+    fun `a stored filter is applied to the board state and clearing it shows both`() = runTest {
+        val (viewModel, repository) = filterViewModel()
+        repository.arrivalDepartureFilter.value = ArrivalDepartureFilter.ARRIVALS
+        assertEquals(ArrivalDepartureFilter.ARRIVALS, viewModel.arrivalDepartureFilter)
+
+        viewModel.setArrivalDepartureFilter(ArrivalDepartureFilter.BOTH)
+        advanceUntilIdle()
+
+        assertEquals(ArrivalDepartureFilter.BOTH, viewModel.arrivalDepartureFilter)
     }
 }

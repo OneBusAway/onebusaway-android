@@ -20,6 +20,8 @@ import org.onebusaway.android.database.oba.RouteDao
 import org.onebusaway.android.database.oba.RouteRecord
 import org.onebusaway.android.database.oba.ServiceAlertDao
 import org.onebusaway.android.database.oba.ServiceAlertRecord
+import org.onebusaway.android.database.oba.StopArrivalDepartureFilterDao
+import org.onebusaway.android.database.oba.StopArrivalDepartureFilterRecord
 import org.onebusaway.android.database.oba.StopDao
 import org.onebusaway.android.database.oba.StopHiddenRouteDao
 import org.onebusaway.android.database.oba.StopHiddenRouteRecord
@@ -77,6 +79,9 @@ import org.onebusaway.android.database.widealerts.entity.AlertEntity
  * v14 adds `stop_hidden_routes` (#2366): the per-stop route filter v7 retired, restored as the routes the
  * rider hid at each stop. Also `legacy_stop_route_filters`, where the legacy import parks an old
  * allow-list filter until the stop's first load converts it. Both created empty.
+ *
+ * v15 adds `stop_arrival_departure_filters` (#851): the per-stop choice to show both, arrivals only,
+ * or departures only. Created empty (no filter until the rider chooses one).
  */
 @Database(
     entities = [
@@ -97,9 +102,10 @@ import org.onebusaway.android.database.widealerts.entity.AlertEntity
         CachedRouteTypeRecord::class,
         PinnedTripRecord::class,
         StopHiddenRouteRecord::class,
-        LegacyStopRouteFilterRecord::class
+        LegacyStopRouteFilterRecord::class,
+        StopArrivalDepartureFilterRecord::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -129,6 +135,9 @@ abstract class AppDatabase : RoomDatabase() {
 
     // The per-stop route filter (#2366).
     abstract fun stopHiddenRouteDao(): StopHiddenRouteDao
+
+    // The per-stop arrivals/departures filter (#851).
+    abstract fun stopArrivalDepartureFilterDao(): StopArrivalDepartureFilterDao
 
     companion object {
         /** The Room database filename (also the backup target). */

@@ -18,16 +18,23 @@ package org.onebusaway.android.ui.arrivals
 import org.onebusaway.android.ui.arrivals.components.RouteFilterActions
 
 /**
- * The rows a stop's arrivals board shows under its route filter (#2366): every row whose route isn't
- * in [hiddenRouteIds], plus the row keyed [selectedKey] even when its route is hidden — picking a route
- * on the map is an explicit ask to see it, and an empty selection would be worse than a filter briefly
- * stepping aside. Order is kept, so starred routes stay on top within what's shown.
+ * The rows a stop's arrivals board shows under its route filter (#2366) and its arrivals/departures
+ * filter (#851): every row whose route isn't in [hiddenRouteIds], with only the trips [filter]
+ * accepts. The row keyed [selectedKey] stays whole (every trip, route not hidden) — picking a route
+ * on the map is an explicit ask to see it, so neither filter touches that row. Order is kept, so
+ * starred routes stay on top within what's shown.
  */
 internal fun visibleRouteGroups(
     groups: List<RouteRowGroup>,
     hiddenRouteIds: Set<String>,
-    selectedKey: String?
-): List<RouteRowGroup> = groups.filter { it.routeId !in hiddenRouteIds || it.key == selectedKey }
+    selectedKey: String?,
+    filter: ArrivalDepartureFilter = ArrivalDepartureFilter.BOTH
+): List<RouteRowGroup> = groups.mapNotNull { group ->
+    if (group.key == selectedKey) return@mapNotNull group
+    if (group.routeId in hiddenRouteIds) return@mapNotNull null
+    val trips = group.trips.filter { filter.matches(it.arrivalEnabled, it.departureEnabled) }
+    if (trips.isEmpty()) null else group.copy(trips = trips)
+}
 
 /**
  * [routeId]'s route-filter menu items (#2366) at a stop that serves [stopRouteIds] with [hiddenRouteIds]
@@ -42,13 +49,15 @@ internal fun visibleRouteGroups(
 internal fun RouteFilterCallbacks.forRoute(
     routeId: String,
     stopRouteIds: Set<String>,
-    hiddenRouteIds: Set<String>
+    hiddenRouteIds: Set<String>,
+    onFilterArrivalsDepartures: (() -> Unit)? = null
 ): RouteFilterActions {
     val isHidden = routeId in hiddenRouteIds
     val othersShowing = stopRouteIds.any { it != routeId && it !in hiddenRouteIds }
     return RouteFilterActions(
         onShowOnly = { onShowOnly(routeId) }.takeIf { isHidden || othersShowing },
         onHide = { onHide(routeId) }.takeIf { !isHidden && othersShowing },
-        onShowAll = onShowAll.takeIf { hiddenRouteIds.isNotEmpty() }
+        onShowAll = onShowAll.takeIf { hiddenRouteIds.isNotEmpty() },
+        onFilterArrivalsDepartures = onFilterArrivalsDepartures
     )
 }

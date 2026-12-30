@@ -45,6 +45,30 @@ class ArrivalAdaptersTest {
     }
 
     @Test
+    fun `arrival and departure enabled flags ride through from the wire`() {
+        val arrival = ArrivalDeparture(
+            routeId = "route",
+            tripId = "trip",
+            stopId = "stop",
+            arrivalEnabled = true,
+            departureEnabled = false
+        ).asArrivalData(directionId = null)!!
+
+        assertTrue(arrival.arrivalEnabled)
+        assertFalse(arrival.departureEnabled)
+    }
+
+    @Test
+    fun `absent arrival and departure enabled flags default to allowed`() {
+        // An older server that omits the fields must behave exactly as before (#851).
+        val arrival = ArrivalDeparture(routeId = "route", tripId = "trip", stopId = "stop")
+            .asArrivalData(directionId = null)!!
+
+        assertTrue(arrival.arrivalEnabled)
+        assertTrue(arrival.departureEnabled)
+    }
+
+    @Test
     fun `active on this trip with a last-known location is plottable`() {
         val status = TripStatus(activeTripId = "trip", lastKnownLocation = Position(47.6, -122.3))
         assertTrue(arrival(tripId = "trip", tripStatus = status).hasPlottableVehicle)

@@ -136,6 +136,21 @@ object DisplayFormat {
         }
     }
 
+    /**
+     * The long-format "no departures in the next …" message for an arrivals board filtered to
+     * departures only (#851). Mirrors [getNoArrivalsMessage]'s long format, with departures wording.
+     */
+    fun getNoDeparturesMessage(context: Context, minutes: Int): String = if (minutes <= MINUTES_IN_HOUR) {
+        context.getString(R.string.stop_info_nodepartures_minutes, minutes)
+    } else {
+        context.resources.getQuantityString(
+            R.plurals.stop_info_nodepartures_hours_minutes,
+            minutes / 60,
+            minutes % 60,
+            minutes / 60
+        )
+    }
+
     /** One piece of an ETA pill's display — a bold number or a small unit abbreviation, rendered in
      *  sequence — see [formatEtaParts]. */
     data class EtaPart(val text: String, val emphasized: Boolean)

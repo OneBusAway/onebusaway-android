@@ -368,6 +368,13 @@ data class ArrivalDeparture(
     val tripHeadsign: String? = null,
     val routeShortName: String? = null,
     val routeLongName: String? = null,
+
+    // The server flags that say which direction of travel this stop time supports: false marks the
+    // trip's first stop (no arrival) or last stop (no departure), which is how a terminus lists an
+    // incoming and an outgoing trip as two entries (#851). Defaults are true so an older server
+    // that omits the fields behaves exactly as before.
+    val arrivalEnabled: Boolean = true,
+    val departureEnabled: Boolean = true,
     val stopSequence: Int = 0,
     val serviceDate: Long = 0,
     val vehicleId: String? = null,

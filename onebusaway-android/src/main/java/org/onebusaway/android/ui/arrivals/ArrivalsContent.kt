@@ -150,7 +150,8 @@ internal fun rememberArrivalRowCallbacks(
 class RouteFilterCallbacks(
     val onShowOnly: (routeId: String) -> Unit,
     val onHide: (routeId: String) -> Unit,
-    val onShowAll: () -> Unit
+    val onShowAll: () -> Unit,
+    val onSetArrivalDepartureFilter: (ArrivalDepartureFilter) -> Unit
 )
 
 /** The route-filter callbacks over [viewModel]'s filter actions, with hide via [handler] (#2366). */
@@ -162,7 +163,8 @@ internal fun rememberRouteFilterCallbacks(
     RouteFilterCallbacks(
         onShowOnly = viewModel::showOnlyRoute,
         onHide = handler::onHideRoute,
-        onShowAll = viewModel::showAllRoutes
+        onShowAll = viewModel::showAllRoutes,
+        onSetArrivalDepartureFilter = viewModel::setArrivalDepartureFilter
     )
 }
 
@@ -249,14 +251,24 @@ internal fun ArrivalsList(
         resolveSelectedRouteGroupKey(content.routeGroups, selectedRowKey, selectedRouteId)
     }
     val hiddenRouteIds = content.hiddenRouteIds
-    val displayedGroups = remember(content.arrivals, content.routeGroups, effectiveSelectedRowKey, displayMode, hiddenRouteIds) {
+    val arrivalDepartureFilter = content.arrivalDepartureFilter
+    val displayedGroups = remember(
+        content.arrivals,
+        content.routeGroups,
+        effectiveSelectedRowKey,
+        displayMode,
+        hiddenRouteIds,
+        arrivalDepartureFilter
+    ) {
         val groups = if (displayMode == ArrivalDisplayMode.TIME) {
             chronologicalArrivals(content.arrivals).map { RouteRowGroup(listOf(it)) }
         } else {
             promoteSelectedRouteGroup(content.routeGroups, effectiveSelectedRowKey)
         }
-        visibleRouteGroups(groups, hiddenRouteIds, effectiveSelectedRowKey)
+        visibleRouteGroups(groups, hiddenRouteIds, effectiveSelectedRowKey, arrivalDepartureFilter)
     }
+    var showArrivalDepartureFilterDialog by rememberSaveable { mutableStateOf(false) }
+    val openArrivalDepartureFilterDialog = remember { { showArrivalDepartureFilterDialog = true } }
     var previousMode by rememberSaveable { mutableStateOf(displayMode) }
     LaunchedEffect(displayMode) {
         if (previousMode != displayMode) listState.scrollToItem(0)
@@ -275,7 +287,8 @@ internal fun ArrivalsList(
             val firstRouteIndex = (if (alertsBeforeRoutes) 1 else 0) +
                 (if (directionBeforeRoutes) 1 else 0) +
                 (if (onDisplayModeChange != null) 1 else 0) +
-                (if (hiddenRouteIds.isNotEmpty()) 1 else 0)
+                (if (hiddenRouteIds.isNotEmpty()) 1 else 0) +
+                (if (arrivalDepartureFilter != ArrivalDepartureFilter.BOTH) 1 else 0)
             listState.scrollToItem(firstRouteIndex)
         }
     }
@@ -318,16 +331,46 @@ internal fun ArrivalsList(
                 )
             }
         }
+        if (arrivalDepartureFilter != ArrivalDepartureFilter.BOTH) {
+            // Like the hidden-routes line: a one-sided filter always says so above the rows, even
+            // in the peek, with a one-tap way back to both. The line itself opens the filter picker,
+            // so the rider can switch sides even when the filter emptied the board and left no row
+            // menu to open it from (#851).
+            item(key = "arrival-departure-filter") {
+                HiddenItemsFootnote(
+                    iconRes = R.drawable.ic_filter_list,
+                    text = stringResource(
+                        if (arrivalDepartureFilter == ArrivalDepartureFilter.ARRIVALS) {
+                            R.string.stop_info_showing_arrivals_only
+                        } else {
+                            R.string.stop_info_showing_departures_only
+                        }
+                    ),
+                    onClick = routeFilter?.let { openArrivalDepartureFilterDialog },
+                    action = routeFilter?.let { filter ->
+                        FootnoteAction(stringResource(R.string.stop_info_filter_show_both)) {
+                            filter.onSetArrivalDepartureFilter(ArrivalDepartureFilter.BOTH)
+                        }
+                    },
+                    modifier = Modifier.animateItem()
+                )
+            }
+        }
         if (displayedGroups.isEmpty()) {
-            item(key = "empty") { EmptyArrivals(content.minutesAfter) }
+            item(key = "empty") { EmptyArrivals(content.minutesAfter, arrivalDepartureFilter) }
         } else {
             itemsIndexed(displayedGroups, key = { _, group -> if (displayMode == ArrivalDisplayMode.TIME) group.representative.arrivalRowKey() else group.key }) { index, group ->
                 // Route selection highlights its group, or each matching departure in Time mode.
                 val isSelectedRow = group.key == effectiveSelectedRowKey
                 // Remembered so an unchanged row keeps the same instance and can still skip recomposition.
                 val filterActions = routeFilter?.let {
-                    remember(it, group.routeId, content.stopRouteIds, hiddenRouteIds) {
-                        it.forRoute(group.routeId, content.stopRouteIds, hiddenRouteIds)
+                    remember(it, group.routeId, content.stopRouteIds, hiddenRouteIds, openArrivalDepartureFilterDialog) {
+                        it.forRoute(
+                            group.routeId,
+                            content.stopRouteIds,
+                            hiddenRouteIds,
+                            onFilterArrivalsDepartures = openArrivalDepartureFilterDialog
+                        )
                     }
                 }
                 // A right swipe is the row menu's "Hide this route" (#2366), offered exactly where that
@@ -362,6 +405,16 @@ internal fun ArrivalsList(
             val loading by loadingMore.collectAsStateWithLifecycle()
             LoadMoreFooter(windowEnd = content.windowEnd, loading = loading, onClick = onLoadMore)
         }
+    }
+    if (showArrivalDepartureFilterDialog && routeFilter != null) {
+        ArrivalDepartureFilterDialog(
+            selected = arrivalDepartureFilter,
+            onSelect = { filter ->
+                showArrivalDepartureFilterDialog = false
+                routeFilter.onSetArrivalDepartureFilter(filter)
+            },
+            onDismiss = { showArrivalDepartureFilterDialog = false }
+        )
     }
 }
 
@@ -413,6 +466,7 @@ private fun LoadMoreFooter(windowEnd: ServerTime, loading: Boolean, onClick: () 
  * With an [action], only its label is the tap target, a text button right after the count: the count
  * is a statement, and making it tappable too suggests it opens some way to manage what's hidden, when
  * the tap only ever does what the label says. Without one, [onClick] makes the whole line the target.
+ * [onClick] may still be set beside an [action] when the line itself opens the related picker (#851).
  */
 @Composable
 private fun HiddenItemsFootnote(
@@ -596,10 +650,15 @@ private fun DirectionLine(direction: String) {
 }
 
 @Composable
-private fun EmptyArrivals(minutesAfter: Int) {
+private fun EmptyArrivals(minutesAfter: Int, filter: ArrivalDepartureFilter) {
     val context = LocalContext.current
     Text(
-        text = DisplayFormat.getNoArrivalsMessage(context, minutesAfter, false, false),
+        // A departures-only board with nothing to show says "no departures" (#851).
+        text = if (filter == ArrivalDepartureFilter.DEPARTURES) {
+            DisplayFormat.getNoDeparturesMessage(context, minutesAfter)
+        } else {
+            DisplayFormat.getNoArrivalsMessage(context, minutesAfter, false, false)
+        },
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
         modifier = Modifier

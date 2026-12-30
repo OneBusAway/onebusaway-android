@@ -113,7 +113,11 @@ sealed interface ArrivalsUiState {
          *  or [routeGroups]: only the arrivals board filters (see [visibleRouteGroups]). A trip plan
          *  boarding here, or a ride being followed, reads these rows too, and must find its bus even at
          *  a stop where the rider hides that route. */
-        val hiddenRouteIds: Set<String> = emptySet()
+        val hiddenRouteIds: Set<String> = emptySet(),
+        /** The stop's arrivals/departures filter (#851), live. Applied only by the arrivals board
+         *  (see [visibleRouteGroups]); the unfiltered [arrivals]/[routeGroups] stay available to
+         *  hosts that read every trip. */
+        val arrivalDepartureFilter: ArrivalDepartureFilter = ArrivalDepartureFilter.BOTH
     ) : ArrivalsUiState {
         /** True when the stop has any service alert at all — shown *or* hidden — so the header keeps
          *  its alert icon even after the rider hides every alert. */

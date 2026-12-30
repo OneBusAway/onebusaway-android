@@ -17,7 +17,9 @@ package org.onebusaway.android.ui.tripplan.pinned
 
 import android.util.Log
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import org.onebusaway.android.database.oba.PinnedTripDao
 import org.onebusaway.android.database.oba.PinnedTripRecord
@@ -154,6 +156,9 @@ internal class RoomPinnedTripStore @Inject constructor(
      * An unreadable row reads as "nothing pinned" rather than as an error the UI has to render: from
      * the rider's side those are the same fact, and the card simply doesn't appear. The row is left in
      * place — this is a read — and the next [pin] replaces it.
+     *
+     * Room dispatches the query. Keep the downstream JSON decoding off Main as well when the
+     * home screen subscribes or the stored plan changes.
      */
     override val pinned: Flow<PinnedTrip?> = pins.observePinned().map { row ->
         when (val outcome = row?.pinnedOutcome()) {
@@ -164,7 +169,7 @@ internal class RoomPinnedTripStore @Inject constructor(
             }
             is PinnedTripOutcome.Resume -> outcome.pin
         }
-    }
+    }.flowOn(Dispatchers.Default)
 
     override suspend fun pin(
         params: TripPlanParams,

@@ -37,7 +37,8 @@ import org.onebusaway.android.app.di.PreferencesEntryPoint
 import org.onebusaway.android.ui.compose.components.SearchableTopAppBar
 import org.onebusaway.android.ui.compose.findActivity
 import org.onebusaway.android.ui.compose.theme.ObaTheme
-import org.onebusaway.android.ui.home.rememberHomeSection
+import org.onebusaway.android.ui.home.RememberHomeOnBack
+import org.onebusaway.android.ui.home.returnToHomeSection
 import org.onebusaway.android.ui.nav.NavRoutes
 import org.onebusaway.android.ui.nav.navigateFromHome
 import org.onebusaway.android.ui.nav.openRoute
@@ -104,23 +105,21 @@ fun NavGraphBuilder.myListsGraph(navController: NavHostController) {
     // "My Reminders" destination: the standalone saved-trip-reminders list.
     // A single ReminderListDestination in a Scaffold (not MyTabsScreen) with a sort action.
     // Entry-scoped VM. The home drawer embeds the same destination separately.
-    composable(NavRoutes.MY_REMINDERS) {
+    composable(NavRoutes.MY_REMINDERS) { entry ->
         val activity = LocalContext.current.findActivity()
         val reminders = rememberListVm("reminders") {
             RemindersRepository(activity.applicationContext)
         }
+        RememberHomeOnBack(entry, navController)
         ObaTheme {
             Scaffold(
                 topBar = {
                     SearchableTopAppBar(
                         title = stringResource(R.string.navdrawer_item_my_reminders),
                         onSearch = { navController.navigate(NavRoutes.search(it)) },
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.returnToHomeSection() }
                     ) {
-                        IconButton(onClick = {
-                            PreferencesEntryPoint.get(activity).rememberHomeSection(NavRoutes.HOME)
-                            navController.navigateFromHome(NavRoutes.HOME)
-                        }) {
+                        IconButton(onClick = { navController.returnToHomeSection() }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_action_location_map),
                                 contentDescription = stringResource(R.string.home_map)

@@ -46,7 +46,6 @@ import org.onebusaway.android.ui.mylists.routeActions
 import org.onebusaway.android.ui.mylists.stopActions
 import org.onebusaway.android.ui.mylists.toStopReveal
 import org.onebusaway.android.ui.nav.NavRoutes
-import org.onebusaway.android.ui.nav.navigateFromHome
 import org.onebusaway.android.ui.nav.openRoute
 import org.onebusaway.android.ui.nav.revealRouteOnMap
 import org.onebusaway.android.ui.nav.showArrivals
@@ -61,17 +60,17 @@ import org.onebusaway.android.util.PreferenceUtils
  * (a single-list reminder destination already).
  */
 fun NavGraphBuilder.homeListsGraph(navController: NavHostController) {
-    composable(NavRoutes.HOME_STARRED_STOPS) {
+    composable(NavRoutes.HOME_STARRED_STOPS) { entry ->
         val host = LocalContext.current.findActivity()
         val vm = rememberListVm("home.starredStops") { StarredStopsRepository(host.applicationContext) }
+        RememberHomeOnBack(entry, navController)
         StarredListScaffold(
             title = R.string.navdrawer_item_starred_stops,
             onSearch = { navController.navigate(NavRoutes.search(it)) },
             clearLabel = R.string.my_option_clear_starred_stops,
             onBack = {
                 // This screen uses its Up arrow as the map section selector, without a duplicate icon.
-                PreferencesEntryPoint.get(host).rememberHomeSection(NavRoutes.HOME)
-                navController.navigateFromHome(NavRoutes.HOME)
+                navController.returnToHomeSection()
             },
             onSort = {
                 host.chooseSortOrder(
@@ -97,18 +96,16 @@ fun NavGraphBuilder.homeListsGraph(navController: NavHostController) {
             )
         }
     }
-    composable(NavRoutes.HOME_STARRED_ROUTES) {
+    composable(NavRoutes.HOME_STARRED_ROUTES) { entry ->
         val host = LocalContext.current.findActivity()
         val vm = rememberListVm("home.starredRoutes") { StarredRoutesRepository(host.applicationContext) }
+        RememberHomeOnBack(entry, navController)
         StarredListScaffold(
             title = R.string.navdrawer_item_starred_routes,
             onSearch = { navController.navigate(NavRoutes.search(it)) },
             clearLabel = R.string.my_option_clear_starred_routes,
-            onBack = { navController.popBackStack() },
-            onMap = {
-                PreferencesEntryPoint.get(host).rememberHomeSection(NavRoutes.HOME)
-                navController.navigateFromHome(NavRoutes.HOME)
-            },
+            onBack = { navController.returnToHomeSection() },
+            onMap = { navController.returnToHomeSection() },
             onSort = {
                 host.chooseSortOrder(
                     PreferenceUtils.getStopSortOrderFromPreferences(host),

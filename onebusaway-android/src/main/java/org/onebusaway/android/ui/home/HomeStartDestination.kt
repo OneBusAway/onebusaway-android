@@ -16,11 +16,22 @@
 package org.onebusaway.android.ui.home
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import org.onebusaway.android.app.di.PreferencesEntryPoint
 import org.onebusaway.android.map.MapParams
 import org.onebusaway.android.preferences.PreferencesRepository
 import org.onebusaway.android.ui.fromIntent
 import org.onebusaway.android.ui.nav.IntentRouteMapper
+import org.onebusaway.android.ui.nav.LAUNCH_ROOT
 import org.onebusaway.android.ui.nav.NavRoutes
+import org.onebusaway.android.ui.nav.navigateFromHome
 import org.onebusaway.android.ui.nav.readRouteReveal
 import org.onebusaway.android.ui.searchresults.SearchResultMode
 import org.onebusaway.android.ui.searchresults.searchResultMode
@@ -47,6 +58,35 @@ internal fun PreferencesRepository.rememberHomeSection(route: String) {
         else -> return
     }
     setInt(HOME_SECTION_KEY, section)
+}
+
+/**
+ * Records [NavRoutes.HOME] as the remembered home section and returns to the map.
+ * Used when leaving a remembered list via its toolbar navigation or non-root system Back.
+ */
+internal fun NavController.returnToHomeSection() {
+    PreferencesEntryPoint.get(context).rememberHomeSection(NavRoutes.HOME)
+    if (!popBackStack(NavRoutes.HOME, inclusive = false)) {
+        navigateFromHome(NavRoutes.HOME)
+    }
+}
+
+/**
+ * Intercepts system Back on a remembered home list when it is not the cold-launch root so
+ * returning to the map updates the remembered start section to [NavRoutes.HOME].
+ */
+@Composable
+internal fun RememberHomeOnBack(
+    entry: NavBackStackEntry,
+    navController: NavHostController
+) {
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val launchRoot by entry.savedStateHandle
+        .getStateFlow(LAUNCH_ROOT, false)
+        .collectAsStateWithLifecycle()
+    BackHandler(enabled = currentEntry?.id == entry.id && !launchRoot) {
+        navController.returnToHomeSection()
+    }
 }
 
 /**

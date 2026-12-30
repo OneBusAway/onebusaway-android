@@ -17,20 +17,28 @@ package org.onebusaway.android.ui.home
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -42,13 +50,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.onebusaway.android.R
 import org.onebusaway.android.app.di.PreferencesEntryPoint
 import org.onebusaway.android.map.MapParams
+import org.onebusaway.android.ui.compose.components.SearchableTopAppBar
 import org.onebusaway.android.ui.compose.createUnconfinedComposeRule
 import org.onebusaway.android.ui.nav.DeepLinkUris
 import org.onebusaway.android.ui.nav.LAUNCH_ROOT
 import org.onebusaway.android.ui.nav.NavRoutes
 import org.onebusaway.android.ui.nav.navigateFromHome
+import org.onebusaway.android.ui.nav.showArrivals
 
 /** Saves a real launch effect and NavHost while collection is gated by the Activity lifecycle. */
 class LaunchIntentEffectTest {
@@ -234,6 +245,118 @@ class LaunchIntentEffectTest {
             compose.runOnIdle {
                 assertSame(request, handled.last())
                 nav.navigateFromHome(NavRoutes.arrivals("second-stop"))
+            }
+        }
+    }
+
+    @Test
+    fun listToolbarBackAndSystemBackResetRememberedSection() {
+        lateinit var backDispatcher: OnBackPressedDispatcher
+        compose.setContent {
+            backDispatcher = requireNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            ListBackHarness(onLaunchRootBack = {})
+        }
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val upDesc = ctx.getString(R.string.navigate_up)
+        val searchDesc = ctx.getString(R.string.my_search_title)
+        val searchHint = ctx.getString(R.string.search_hint)
+        listOf(
+            NavRoutes.HOME_STARRED_STOPS,
+            NavRoutes.HOME_STARRED_ROUTES,
+            NavRoutes.MY_REMINDERS
+        ).forEach { route ->
+            // Toolbar Up arrow must return to HOME and reset the remembered start section.
+            compose.runOnIdle {
+                prefs.rememberHomeSection(route)
+                nav.navigateFromHome(route)
+            }
+            compose.onNodeWithContentDescription(upDesc).performClick()
+            compose.onNodeWithText("Map screen").assertIsDisplayed()
+            assertEquals(NavRoutes.HOME, prefs.homeStartDestination())
+
+            // Active search in the toolbar consumes system Back first without leaving the list.
+            compose.runOnIdle {
+                prefs.rememberHomeSection(route)
+                nav.navigateFromHome(route)
+            }
+            compose.onNodeWithContentDescription(searchDesc).performClick()
+            compose.onNodeWithText(searchHint).assertIsDisplayed()
+            compose.runOnIdle { backDispatcher.onBackPressed() }
+            compose.onNodeWithText(searchHint).assertDoesNotExist()
+            compose.runOnIdle { assertEquals(route, nav.currentBackStackEntry?.destination?.route) }
+            assertEquals(route, prefs.homeStartDestination())
+
+            // Non-root system Back must return to HOME and reset the remembered start section.
+            compose.runOnIdle { backDispatcher.onBackPressed() }
+            compose.onNodeWithText("Map screen").assertIsDisplayed()
+            assertEquals(NavRoutes.HOME, prefs.homeStartDestination())
+        }
+    }
+
+    @Test
+    fun arrivalsBackToRememberedListAndLaunchRootBackKeepRememberedSection() {
+        lateinit var backDispatcher: OnBackPressedDispatcher
+        var launchRootExited = 0
+        compose.setContent {
+            backDispatcher = requireNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            ListBackHarness(onLaunchRootBack = { launchRootExited++ })
+        }
+
+        // Starred stops -> Arrivals -> system Back keeps Starred stops remembered.
+        compose.runOnIdle {
+            prefs.rememberHomeSection(NavRoutes.HOME_STARRED_STOPS)
+            nav.navigateFromHome(NavRoutes.HOME_STARRED_STOPS)
+            nav.showArrivals(org.onebusaway.android.ui.nav.StopReveal("stop-1", "Stop 1"))
+        }
+        compose.onNodeWithText("Arrivals board").assertIsDisplayed()
+        compose.runOnIdle { backDispatcher.onBackPressed() }
+        compose.runOnIdle {
+            assertEquals(NavRoutes.HOME_STARRED_STOPS, nav.currentBackStackEntry?.destination?.route)
+        }
+        assertEquals(NavRoutes.HOME_STARRED_STOPS, prefs.homeStartDestination())
+
+        // Cold launch into a remembered list: system Back delegates to launch-root exit and keeps it.
+        listOf(
+            NavRoutes.HOME_STARRED_STOPS,
+            NavRoutes.HOME_STARRED_ROUTES,
+            NavRoutes.MY_REMINDERS
+        ).forEach { route ->
+            val before = launchRootExited
+            compose.runOnIdle {
+                prefs.rememberHomeSection(route)
+                nav.navigateFromHome(route)
+                nav.currentBackStackEntry!!.savedStateHandle[LAUNCH_ROOT] = true
+            }
+            compose.runOnIdle { backDispatcher.onBackPressed() }
+            assertEquals(before + 1, launchRootExited)
+            assertEquals(route, prefs.homeStartDestination())
+        }
+    }
+
+    @Composable
+    private fun ListBackHarness(onLaunchRootBack: () -> Unit) {
+        nav = rememberNavController()
+        val currentEntry by nav.currentBackStackEntryAsState()
+        currentEntry?.let { entry ->
+            val launchRoot by entry.savedStateHandle.getStateFlow(LAUNCH_ROOT, false).collectAsStateWithLifecycle()
+            BackHandler(enabled = launchRoot, onBack = onLaunchRootBack)
+        }
+        NavHost(nav, startDestination = NavRoutes.HOME) {
+            composable(NavRoutes.HOME) { Text("Map screen") }
+            composable(NavRoutes.ARRIVALS) { Text("Arrivals board") }
+            listOf(
+                NavRoutes.HOME_STARRED_STOPS,
+                NavRoutes.HOME_STARRED_ROUTES,
+                NavRoutes.MY_REMINDERS
+            ).forEach { listRoute ->
+                composable(listRoute) { entry ->
+                    RememberHomeOnBack(entry, nav)
+                    SearchableTopAppBar(
+                        title = listRoute,
+                        onBack = { nav.returnToHomeSection() },
+                        onSearch = {}
+                    ) {}
+                }
             }
         }
     }

@@ -29,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import org.onebusaway.android.R
+import org.onebusaway.android.api.data.StopArrivalsDataSource
 import org.onebusaway.android.app.di.DatabaseEntryPoint
 import org.onebusaway.android.app.di.NetworkEntryPoint
 import org.onebusaway.android.app.di.RegionEntryPoint
@@ -43,6 +45,7 @@ import org.onebusaway.android.app.di.TripTrackingEntryPoint
 import org.onebusaway.android.database.oba.ReminderRow
 import org.onebusaway.android.database.oba.RouteListRow
 import org.onebusaway.android.database.oba.RouteRecentRow
+import org.onebusaway.android.database.oba.StopHiddenRouteDao
 import org.onebusaway.android.database.oba.StopListRow
 import org.onebusaway.android.database.oba.StopRecentRow
 import org.onebusaway.android.database.oba.TripDepartureTime
@@ -50,6 +53,7 @@ import org.onebusaway.android.database.oba.customStopName
 import org.onebusaway.android.time.ServerTime
 import org.onebusaway.android.tracking.TrackedRouteKey
 import org.onebusaway.android.ui.arrivals.ArrivalInfo
+import org.onebusaway.android.ui.arrivals.RouteDirectionItem
 import org.onebusaway.android.ui.arrivals.convertArrivals
 import org.onebusaway.android.ui.arrivals.toTrackedRoute
 import org.onebusaway.android.util.DisplayFormat
@@ -266,7 +270,8 @@ class StarredStopsRepository(private val context: Context) : MyListRepository<St
                     trackedKeys
                 ) { byStop, tracked ->
                     stops.map { stop ->
-                        stop.copy(arrivals = StopArrivals.Loaded(byStop[stop.id].orEmpty().flagTracked(tracked)))
+                        val arrivals = byStop.getValue(stop.id)
+                        stop.copy(arrivals = arrivals.copy(badges = arrivals.badges.flagTracked(tracked)))
                     }
                 }
                     .onStart { emit(stops) }
@@ -365,7 +370,7 @@ private const val MAX_ARRIVALS_PER_STOP = 3
 /** Emits the per-stop arrival badges immediately, then re-emits every [ARRIVALS_REFRESH_MS]. Takes the
  *  whole [stops] rather than their ids: a badge the rider can track has to carry the stop's name and
  *  location into the notification, which is where the map focus behind a card tap comes from. */
-private fun arrivalsPoll(context: Context, stops: List<StopListItem>): Flow<Map<String, List<ArrivalBadge>>> = flow {
+private fun arrivalsPoll(context: Context, stops: List<StopListItem>): Flow<Map<String, StopArrivals.Loaded>> = flow {
     while (true) {
         emit(fetchArrivals(context, stops))
         delay(ARRIVALS_REFRESH_MS)
@@ -377,26 +382,34 @@ private fun arrivalsPoll(context: Context, stops: List<StopListItem>): Flow<Map<
 private suspend fun fetchArrivals(
     context: Context,
     stops: List<StopListItem>
-): Map<String, List<ArrivalBadge>> = coroutineScope {
-    stops.map { stop -> async { stop.id to fetchStopBadges(context, stop) } }
-        .awaitAll()
-        .toMap()
+): Map<String, StopArrivals.Loaded> = coroutineScope {
+    val source = NetworkEntryPoint.getStopArrivals(context)
+    val hiddenRoutes = DatabaseEntryPoint.get(context).appDatabase().stopHiddenRouteDao()
+    stops.map { stop ->
+        async { stop.id to fetchStopBadges(context, stop, source, hiddenRoutes) }
+    }.awaitAll().toMap()
 }
 
 /** One stop's badges. [convertArrivals] already sorts by ETA; a non-OK code/error yields no badges. */
-private suspend fun fetchStopBadges(
+internal suspend fun fetchStopBadges(
     context: Context,
-    stop: StopListItem
-): List<ArrivalBadge> = runCatchingCancellable {
-    val snapshot = NetworkEntryPoint.getStopArrivals(context)
-        .arrivals(stop.id, ARRIVALS_MINUTES_AFTER)
-        .getOrThrow()
+    stop: StopListItem,
+    source: StopArrivalsDataSource,
+    hiddenRoutes: StopHiddenRouteDao
+): StopArrivals.Loaded = runCatchingCancellable {
+    val snapshot = source.arrivals(stop.id, ARRIVALS_MINUTES_AFTER).getOrThrow()
     // Server clock as the ETA baseline so badges cancel device clock skew (#1612). These badge
     // rows don't render the favorite star.
-    convertArrivals(context, snapshot.arrivals, ServerTime(snapshot.currentTime), false)
-        .take(MAX_ARRIVALS_PER_STOP)
-        .map { it.toBadge(context, stop) }
-}.getOrDefault(emptyList())
+    val arrivals = convertArrivals(context, snapshot.arrivals, ServerTime(snapshot.currentTime), false)
+    // Match the board's count. A saved filter may name a route that no longer serves the stop.
+    val servedRouteIds = snapshot.stop?.routeIds.orEmpty().toSet() + arrivals.map { it.routeId }
+    val hiddenRouteIds = hiddenRoutes.observeHiddenRouteIds(stop.id).first() intersect servedRouteIds
+    val badges = nextVisibleArrivals(arrivals, hiddenRouteIds).map { it.toBadge(context, stop) }
+    StopArrivals.Loaded(badges, hiddenRouteIds.size)
+}.getOrDefault(StopArrivals.Loaded(emptyList()))
+
+/** Keep ETA order and let later arrivals fill the slots a hidden route would have taken. */
+internal fun <T : RouteDirectionItem> nextVisibleArrivals(arrivals: List<T>, hiddenRouteIds: Set<String>): List<T> = arrivals.asSequence().filterNot { it.routeId in hiddenRouteIds }.take(MAX_ARRIVALS_PER_STOP).toList()
 
 /** Re-flags each badge against the live set of tracked route rows (#2166). */
 private fun List<ArrivalBadge>.flagTracked(tracked: Set<TrackedRouteKey>): List<ArrivalBadge> = map { badge ->

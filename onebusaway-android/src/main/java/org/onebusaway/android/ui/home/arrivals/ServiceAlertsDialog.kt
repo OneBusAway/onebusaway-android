@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +34,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +57,11 @@ internal fun ServiceAlertsDialog(
     onHideAllAlerts: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    // The dialog can measure twice with widths a pixel apart. Keep the swipe anchors stable
+    // by taking 90% of the host window once, before measuring the dialog.
+    val panelWidth = with(LocalDensity.current) {
+        (LocalWindowInfo.current.containerSize.width * 0.9f).toDp()
+    }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -63,7 +71,7 @@ internal fun ServiceAlertsDialog(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = 8.dp,
             modifier = Modifier
-                .fillMaxWidth(0.9f)
+                .width(panelWidth)
                 .heightIn(max = 560.dp)
                 .testTag("focus_alert_panel")
         ) {

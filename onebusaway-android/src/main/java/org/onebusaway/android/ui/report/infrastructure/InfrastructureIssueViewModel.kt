@@ -252,6 +252,13 @@ class InfrastructureIssueViewModel @Inject constructor(
         showTarget(target, showMarker = false)
     }
 
+    /** Reuse the no-stop flow so the next map tap opens this category at the new stop. */
+    fun onChangeTripStop() {
+        val type = selectedCategory?.type ?: return
+        _uiState.update { it.copy(location = it.location.copy(stop = null), busStopName = null) }
+        showTransitService(type)
+    }
+
     /** The arrival picker returned a selection; route to the trip form or the Open311 trip form. */
     fun onArrivalSelected(arrival: TripReportContext) {
         arrivalInfo = arrival

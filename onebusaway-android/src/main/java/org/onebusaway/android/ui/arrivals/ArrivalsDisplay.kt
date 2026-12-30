@@ -36,7 +36,8 @@ interface ArrivalsDisplay {
     fun convert(
         arrivals: List<ArrivalData>,
         now: ServerTime,
-        includeArrivalDepartureInStatusLabel: Boolean
+        includeArrivalDepartureInStatusLabel: Boolean,
+        includeDeparted: Boolean = false
     ): List<ArrivalInfo>
 
     /** The user-facing message for a failed arrivals fetch (see [ObaRequestErrors]). */
@@ -51,8 +52,9 @@ class DefaultArrivalsDisplay @Inject constructor(
     override fun convert(
         arrivals: List<ArrivalData>,
         now: ServerTime,
-        includeArrivalDepartureInStatusLabel: Boolean
-    ): List<ArrivalInfo> = convertArrivals(context, arrivals, now, includeArrivalDepartureInStatusLabel)
+        includeArrivalDepartureInStatusLabel: Boolean,
+        includeDeparted: Boolean
+    ): List<ArrivalInfo> = convertArrivals(context, arrivals, now, includeArrivalDepartureInStatusLabel, includeDeparted)
 
     override fun stopErrorMessage(code: Int): String = ObaRequestErrors.getStopErrorString(context, code)
 }

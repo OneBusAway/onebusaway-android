@@ -194,6 +194,21 @@ class InfrastructureIssueViewModelTest {
     }
 
     @Test
+    fun `changing the report stop reopens the trip picker for the selected stop`() = runTest {
+        val vm = viewModel(stop = stop, default = DefaultIssueType.TRIP)
+        advanceUntilIdle()
+        vm.onChangeTripStop()
+        assertEquals(ReportTarget.None, vm.uiState.value.target)
+        assertTrue(vm.uiState.value.showStopPrompt)
+        assertNull(vm.uiState.value.location.stop)
+
+        val other = ObaStopElement("1_2", 47.61, -122.33, "Market St", "2")
+        vm.onMapFocusChanged(other, 47.61, -122.33)
+        advanceUntilIdle()
+        assertEquals(ReportTarget.TripProblem(other, null), vm.uiState.value.target)
+    }
+
+    @Test
     fun `default stop issue type auto-selects the stop category`() = runTest {
         val vm = viewModel(stop = stop, default = DefaultIssueType.STOP)
 

@@ -141,9 +141,9 @@ class ArrivalsViewModel @AssistedInject constructor(
      * or a completion superseded by a newer refresh (#1933) returns false. Consumed by [loadMore], and
      * sets [earlyRetryAfter].
      */
-    suspend fun refresh(): Boolean {
+    suspend fun refresh(forReport: Boolean = false): Boolean {
         val generation = ++refreshGeneration
-        val result = repository.getArrivals(stopId, minutesAfter)
+        val result = repository.getArrivals(stopId, minutesAfter, forReport)
         // A newer refresh started while this one was in flight — drop this (now stale) completion so it
         // can't overwrite the fresher state, emit an out-of-date map snapshot, or push the poll timer
         // (measured against the *shown* data) past the fresher completion. See #1933.

@@ -137,13 +137,14 @@ interface ObaWebService {
 
     /**
      * arrivals-and-departures-for-stop — real-time arrivals at a stop within the next
-     * [minutesAfter] minutes, with the stop/routes/trips/situations in the references.
+     * [minutesAfter] minutes. Omit [minutesBefore] to use the server’s default past window.
      * {http://developer.onebusaway.org/.../api/where/methods/arrivals-and-departures-for-stop.html}
      */
     @GET("api/where/arrivals-and-departures-for-stop/{stopId}.json")
     suspend fun arrivalsAndDeparturesForStop(
         @Path("stopId") stopId: String,
-        @Query("minutesAfter") minutesAfter: Int? = null
+        @Query("minutesAfter") minutesAfter: Int? = null,
+        @Query("minutesBefore") minutesBefore: Int? = null
     ): ObaEnvelope<EntryWithReferences<ArrivalsForStop>>
 
     /**

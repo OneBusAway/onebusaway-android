@@ -248,12 +248,13 @@ class DemoObaWebService(private val fixture: DemoTransitFixture) : ObaWebService
 
     override suspend fun arrivalsAndDeparturesForStop(
         stopId: String,
-        minutesAfter: Int?
+        minutesAfter: Int?,
+        minutesBefore: Int?
     ): ObaEnvelope<EntryWithReferences<ArrivalsForStop>> {
         val stop = fixture.stopById[stopId] ?: return notFound()
         val now = DemoClock.nowMs()
         val serviceDate = DemoScenario.serviceDateMs(fixture, now)
-        val calls = DemoScenario.arrivalsAt(fixture, stopId, now).withinWindow(now, minutesAfter)
+        val calls = DemoScenario.arrivalsAt(fixture, stopId, now, minutesBefore ?: 0).withinWindow(now, minutesAfter)
         val entry = ArrivalsForStop(
             stopId = stopId,
             arrivalsAndDepartures = calls.map { arrival(it, now, serviceDate) },

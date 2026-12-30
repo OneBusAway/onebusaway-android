@@ -534,7 +534,7 @@
     <string name="ri_user_lastname_hint">Cognome</string>
     <string name="ri_user_email_hint">E-mail</string>
     <string name="ri_user_phone_hint">Numero di telefono</string>
-    <string name="ri_no_trip">Orari non disponibili, controlla più tardi.</string>
+    <string name="ri_no_trip">Nessuna corsa a questa fermata negli ultimi %1$d minuti o nei prossimi %2$d minuti.</string>
     <string name="ri_anonymous_checkbox">Segnalazione anonima</string>
     <string name="ri_unsuccessful_submit">Si è verificato un errore durante l’invio, riprova più tardi.</string>
 

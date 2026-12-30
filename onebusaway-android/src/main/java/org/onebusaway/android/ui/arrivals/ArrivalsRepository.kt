@@ -141,7 +141,8 @@ interface ArrivalsRepository {
 
     suspend fun getArrivals(
         stopId: String,
-        minutesAfter: Int
+        minutesAfter: Int,
+        forReport: Boolean = false
     ): Result<ArrivalsData>
 
     /**
@@ -290,7 +291,8 @@ class DefaultArrivalsRepository @Inject constructor(
 
     override suspend fun getArrivals(
         stopId: String,
-        minutesAfter: Int
+        minutesAfter: Int,
+        forReport: Boolean
     ): Result<ArrivalsData> = withContext(Dispatchers.IO) {
         importGate.awaitReady()
         var minutes = minutesAfter
@@ -298,8 +300,9 @@ class DefaultArrivalsRepository @Inject constructor(
         // request (#2410).
         var result: Result<StopArrivals>
         do {
-            result = stopArrivals.arrivals(stopId, minutes)
-            if (result.getOrNull()?.hasArrivals != false) break
+            result = stopArrivals.arrivals(stopId, minutes, if (forReport) REPORT_MINUTES_BEFORE else null)
+            // The picker describes a fixed window. Don't widen it into tomorrow's service.
+            if (forReport || result.getOrNull()?.hasArrivals != false) break
             minutes += MINUTES_AFTER_INCREMENT
         } while (minutes <= MINUTES_AFTER_MAX)
 
@@ -315,7 +318,7 @@ class DefaultArrivalsRepository @Inject constructor(
                     // system records nothing, and must not consume the one recording this session owes.
                     snapshot.stop?.let { stopRecorded = recordStop(it, System.currentTimeMillis()) }
                 }
-                val data = toData(snapshot, isStale = false, now = ServerTime(snapshot.currentTime))
+                val data = toData(snapshot, isStale = false, now = ServerTime(snapshot.currentTime), forReport = forReport)
                 if (!legacyFilterAdopted && !demoMode.isActive) {
                     hiddenRoutes.adoptLegacyFilter(snapshot.stopId, data.stopRouteIds)
                     legacyFilterAdopted = true
@@ -332,7 +335,7 @@ class DefaultArrivalsRepository @Inject constructor(
                     // so the typed API allows it directly.
                     val now = ServerTime(stale.snapshot.currentTime) +
                         (elapsedClock.now() - stale.receivedAt)
-                    val data = toData(stale.snapshot, isStale = true, now = now)
+                    val data = toData(stale.snapshot, isStale = true, now = now, forReport = forReport)
                     // Keep the same snapshot/receipt time; refresh only the derived map snapshot so its
                     // stale ETAs advance. CAS so this can't roll back a fresh snapshot a concurrent
                     // successful load published while toData ran — if it did, its holder simply stands.
@@ -356,7 +359,8 @@ class DefaultArrivalsRepository @Inject constructor(
         // Server clock as "now" so ETAs/countdowns and alert active-window checks cancel any device
         // clock skew — the fresh response's currentTime, or (on the stale path) the last good server
         // clock projected forward by elapsed device time (#1612).
-        now: ServerTime
+        now: ServerTime,
+        forReport: Boolean
     ): ArrivalsData {
         // The unified route row shows lateness via the ETA pill's color, not a verbose status label,
         // so we don't fold the arrival/departure word in. Every production caller now passes false
@@ -365,7 +369,7 @@ class DefaultArrivalsRepository @Inject constructor(
         val includeArrivalDepartureLabel = false
         // Favorite state is a live overlay applied in the ViewModel (from the reactive starred-route
         // set), not baked here — so a star toggle re-flags the list without this re-fetch.
-        val arrivals = display.convert(snapshot.arrivals, now, includeArrivalDepartureLabel)
+        val arrivals = display.convert(snapshot.arrivals, now, includeArrivalDepartureLabel, includeDeparted = forReport)
         val stop = snapshot.stop
         val userInfo = stopDao.userInfo(snapshot.stopId)
         val header = StopHeader(
@@ -519,6 +523,8 @@ class DefaultArrivalsRepository @Inject constructor(
     )
 
     companion object {
+
+        const val REPORT_MINUTES_BEFORE = 30
 
         const val MINUTES_AFTER_DEFAULT = 65
 

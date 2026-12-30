@@ -105,6 +105,16 @@ class DemoScenarioTest {
     }
 
     @Test
+    fun `a report includes the past half hour without shifting the upcoming window`() {
+        val board = DemoScenario.arrivalsAt(fixture, anchorStopId, now)
+        val report = DemoScenario.arrivalsAt(fixture, anchorStopId, now, minutesBefore = 30)
+        val (past, upcoming) = report.partition { it.arrivalTimeMs < now }
+        assertTrue(past.isNotEmpty())
+        assertTrue(past.all { it.arrivalTimeMs >= now - 30 * 60_000L })
+        assertEquals(board.map { it.arrivalTimeMs }, upcoming.map { it.arrivalTimeMs })
+    }
+
+    @Test
     fun `a stop the route does not serve has no arrivals`() {
         // Both shapes of "not served": an id the fixture has never heard of, and a stop it does carry
         // that this route simply doesn't call at. The second is the one a real feed produces.

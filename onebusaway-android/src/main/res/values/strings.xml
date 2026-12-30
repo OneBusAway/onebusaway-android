@@ -128,6 +128,9 @@
     <string name="main_help_legend_realtime">A broadcast icon means the arrival is tracked live, but
         the vehicle isn’t drawn on the map.
     </string>
+    <string name="main_help_legend_route_badge">The badge background uses the route’s color, if
+        available. The stripe on the right matches the route’s line on the map.
+    </string>
     <!-- The tutorial's inline legend: bare labels beside each swatch, since the caption above them
          already says what the colours are for. The fuller main_help_legend_* wording above stays with
          the Help dialog, which has the room and no surrounding explanation. -->

@@ -15,6 +15,10 @@
  */
 package org.onebusaway.android.region
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -108,5 +112,91 @@ class RegionStateHolderTest {
         holder.needsChoice(regions)
         assertNull(holder.region.value)
         assertEquals(RegionState.NeedsManualChoice(regions), holder.state.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `activated replaces and emits when a same-id region updates its fields`() = runTest {
+        val holder = RegionStateHolder()
+        val oldRegion = Region(
+            id = -2L,
+            name = "My City",
+            obaBaseUrl = "https://oba.example/api/",
+            otpBaseUrl = "https://old-otp.example/otp",
+            sidecarBaseUrl = "https://old-sidecar.example/",
+            sidecarRegionId = 1L,
+            custom = true
+        )
+        val updatedRegion = oldRegion.copy(
+            name = "My City Updated",
+            otpBaseUrl = "https://new-otp.example/otp",
+            sidecarBaseUrl = "https://new-sidecar.example/",
+            sidecarRegionId = 42L
+        )
+
+        val regions = mutableListOf<Region?>()
+        val states = mutableListOf<RegionState>()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val regionJob = launch(dispatcher) { holder.region.collect { regions.add(it) } }
+        val stateJob = launch(dispatcher) { holder.state.collect { states.add(it) } }
+
+        holder.activated(oldRegion)
+        holder.activated(updatedRegion)
+
+        assertEquals("https://new-otp.example/otp", holder.region.value?.otpBaseUrl)
+        assertEquals("https://new-sidecar.example/", holder.region.value?.sidecarBaseUrl)
+        assertEquals(42L, holder.region.value?.sidecarRegionId)
+        assertEquals("My City Updated", holder.region.value?.name)
+
+        val activeRegion = (holder.state.value as RegionState.Active).region
+        assertEquals("https://new-otp.example/otp", activeRegion?.otpBaseUrl)
+        assertEquals("https://new-sidecar.example/", activeRegion?.sidecarBaseUrl)
+        assertEquals(42L, activeRegion?.sidecarRegionId)
+        assertEquals("My City Updated", activeRegion?.name)
+
+        assertEquals(
+            listOf(null, "https://old-otp.example/otp", "https://new-otp.example/otp"),
+            regions.map { it?.otpBaseUrl }
+        )
+        assertEquals(
+            listOf(null, "https://old-otp.example/otp", "https://new-otp.example/otp"),
+            states.map { (it as? RegionState.Active)?.region?.otpBaseUrl }
+        )
+
+        regionJob.cancel()
+        stateJob.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `activated conflates when a same-id region has identical content`() = runTest {
+        val holder = RegionStateHolder()
+        val first = Region(
+            id = 19L,
+            name = "Puget Sound",
+            bounds = arrayOf(Region.Bounds(47.6, -122.3, 0.5, 0.5)),
+            open311Servers = arrayOf(Region.Open311Server("j1", "k1", "https://311.example/")),
+            otpBaseUrl = "https://otp.example/",
+            sidecarBaseUrl = "https://sidecar.example/"
+        )
+        val duplicate = first.copy(
+            bounds = arrayOf(Region.Bounds(47.6, -122.3, 0.5, 0.5)),
+            open311Servers = arrayOf(Region.Open311Server("j1", "k1", "https://311.example/"))
+        )
+
+        holder.activated(first)
+        val regions = mutableListOf<Region?>()
+        val states = mutableListOf<RegionState>()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val regionJob = launch(dispatcher) { holder.region.collect { regions.add(it) } }
+        val stateJob = launch(dispatcher) { holder.state.collect { states.add(it) } }
+
+        holder.activated(duplicate)
+
+        assertEquals(1, regions.size)
+        assertEquals(1, states.size)
+
+        regionJob.cancel()
+        stateJob.cancel()
     }
 }

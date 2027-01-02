@@ -26,12 +26,11 @@ import org.onebusaway.android.region.Region
  * resolution lives in the repository.
  */
 internal class FakeRegionRepository(initial: Region? = null) : RegionRepository {
-    private val _region = MutableStateFlow(initial)
-    override val region: StateFlow<Region?> = _region
+    private val holder = RegionStateHolder().apply { activated(initial) }
+    override val region: StateFlow<Region?> = holder.region
     private val _regionPresent = MutableStateFlow(initial != null)
     override val regionPresent: StateFlow<Boolean> = _regionPresent
-    private val _state = MutableStateFlow<RegionState>(RegionState.Active(initial))
-    override val state: StateFlow<RegionState> = _state
+    override val state: StateFlow<RegionState> = holder.state
 
     /** The outcome [refresh] returns; set per test (default mirrors a no-op refresh). */
     var refreshResult: RegionStatus = RegionStatus.Unchanged
@@ -74,18 +73,25 @@ internal class FakeRegionRepository(initial: Region? = null) : RegionRepository 
         // deleting one working.
         if (!region.custom) return
         deletedCustomRegions.add(region)
-        if (_region.value?.id == region.id) emit(null)
+        if (_regionPresent.value && holder.region.value?.id == region.id) emit(null)
     }
 
     fun emit(region: Region?) {
-        _region.value = region
+        holder.activated(region)
         _regionPresent.value = region != null
-        _state.value = RegionState.Active(region)
     }
 
     /** Drives the richer [state] flow directly (Resolving / NeedsManualChoice / Failed). */
     fun emitState(state: RegionState) {
-        _state.value = state
+        when (state) {
+            RegionState.Resolving -> holder.resolving()
+            is RegionState.Active -> {
+                holder.activated(state.region)
+                _regionPresent.value = state.region != null
+            }
+            is RegionState.NeedsManualChoice -> holder.needsChoice(state.regions)
+            RegionState.Failed -> holder.failed()
+        }
     }
 }
 

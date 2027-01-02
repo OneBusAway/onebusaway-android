@@ -100,4 +100,22 @@ class WideAlertViewModelTest {
 
         assertEquals(listOf("19"), repo.subscriptions)
     }
+
+    @Test
+    fun `updating the current region in place restarts the stream when the sidecar host changes`() = runTest {
+        val repo = FakeWideAlertsRepository(listOf(WideAlert("Title", "Message", null)))
+        val regions = FakeRegionRepository()
+        WideAlertViewModel(repo, regions)
+
+        regions.emit(
+            region(-2, custom = true, sidecarBaseUrl = "https://a.example.org/", sidecarRegionId = 19)
+        )
+        advanceUntilIdle()
+        regions.emit(
+            region(-2, custom = true, sidecarBaseUrl = "https://b.example.org/", sidecarRegionId = 42)
+        )
+        advanceUntilIdle()
+
+        assertEquals(listOf("19", "42"), repo.subscriptions)
+    }
 }

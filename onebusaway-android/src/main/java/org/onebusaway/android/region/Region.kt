@@ -121,6 +121,43 @@ data class Region(
 
     override fun hashCode(): Int = id.hashCode()
 
+    /**
+     * Structural comparison across every field of [Region] (unlike [equals], which compares entity
+     * identity by [id]). Used by [RegionStateHolder] so in-place updates to the active region —
+     * such as re-adding a custom server via `add-region` or a directory refresh changing server
+     * endpoints — replace the stored instance and notify collectors while identical refreshes still
+     * conflate.
+     */
+    internal fun hasSameContentAs(other: Region): Boolean = id == other.id &&
+        name == other.name &&
+        active == other.active &&
+        obaBaseUrl == other.obaBaseUrl &&
+        siriBaseUrl == other.siriBaseUrl &&
+        bounds.contentEquals(other.bounds) &&
+        open311Servers.contentEquals(other.open311Servers) &&
+        language == other.language &&
+        contactEmail == other.contactEmail &&
+        supportsObaDiscoveryApis == other.supportsObaDiscoveryApis &&
+        supportsObaRealtimeApis == other.supportsObaRealtimeApis &&
+        supportsSiriRealtimeApis == other.supportsSiriRealtimeApis &&
+        twitterUrl == other.twitterUrl &&
+        experimental == other.experimental &&
+        stopInfoUrl == other.stopInfoUrl &&
+        otpBaseUrl == other.otpBaseUrl &&
+        otpContactEmail == other.otpContactEmail &&
+        supportsOtpBikeshare == other.supportsOtpBikeshare &&
+        otpBaseGraphqlUrl == other.otpBaseGraphqlUrl &&
+        supportsOtpGraphqlBikeshare == other.supportsOtpGraphqlBikeshare &&
+        supportsEmbeddedSocial == other.supportsEmbeddedSocial &&
+        paymentAndroidAppId == other.paymentAndroidAppId &&
+        paymentWarningTitle == other.paymentWarningTitle &&
+        paymentWarningBody == other.paymentWarningBody &&
+        sidecarBaseUrl == other.sidecarBaseUrl &&
+        plausibleAnalyticsServerUrl == other.plausibleAnalyticsServerUrl &&
+        umamiAnalytics == other.umamiAnalytics &&
+        custom == other.custom &&
+        sidecarRegionId == other.sidecarRegionId
+
     /** A single bounding rectangle within the region. */
     data class Bounds(
         val lat: Double = 0.0,

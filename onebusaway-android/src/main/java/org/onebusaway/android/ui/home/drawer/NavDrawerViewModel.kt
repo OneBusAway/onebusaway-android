@@ -22,7 +22,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import org.onebusaway.android.region.RegionRepository
 
@@ -34,8 +33,8 @@ import org.onebusaway.android.region.RegionRepository
  *
  * [NavItemsRepository.availability] is a synchronous read whose only reactive input is the region (the
  * reminder push-id and the custom-OTP-url are read non-reactively at call time), so the availability is
- * re-pulled on each region-id change — preserving the prior HomeViewModel behavior exactly (no new
- * reactivity on those non-region inputs).
+ * re-pulled on each region change — preserving the prior HomeViewModel behavior without new
+ * reactivity on those non-region inputs (`RegionStateHolder` already conflates identical-content refreshes).
  */
 @HiltViewModel
 class NavDrawerViewModel @Inject constructor(
@@ -43,7 +42,7 @@ class NavDrawerViewModel @Inject constructor(
     regionRepo: RegionRepository
 ) : ViewModel() {
 
-    // Seeded synchronously, then re-pulled on each region-id change. Uses the manual
+    // Seeded synchronously, then re-pulled on each region change. Uses the manual
     // collect-into-MutableStateFlow idiom (as WeatherViewModel) rather than a SharingStarted.Eagerly
     // stateIn, whose never-completing collector leaks across JVM unit tests.
     private val _availability = MutableStateFlow(navItemsRepo.availability())
@@ -51,9 +50,7 @@ class NavDrawerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            regionRepo.region
-                .distinctUntilChangedBy { it?.id }
-                .collect { _availability.value = navItemsRepo.availability() }
+            regionRepo.region.collect { _availability.value = navItemsRepo.availability() }
         }
     }
 }

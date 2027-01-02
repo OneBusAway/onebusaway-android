@@ -18,6 +18,7 @@ package org.onebusaway.android.ui.home.drawer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -72,5 +73,42 @@ class NavDrawerViewModelTest {
         advanceUntilIdle()
 
         assertTrue(vm.availability.value.payFareAvailable)
+    }
+
+    @Test
+    fun `an in-place same-id region update refreshes trip-planning and fare-payment availability`() = runTest {
+        val initial = region(-2L, custom = true, otpBaseUrl = null).copy(paymentAndroidAppId = null)
+        val regions = FakeRegionRepository(initial)
+        var calls = 0
+        val repo = object : NavItemsRepository {
+            override fun availability(): NavItemAvailability {
+                calls++
+                val current = regions.region.value
+                return NavItemAvailability(
+                    showReminders = false,
+                    planTripAvailable = current?.otpBaseUrl != null || current?.usesOtp2 == true,
+                    payFareAvailable = !current?.paymentAndroidAppId.isNullOrEmpty()
+                )
+            }
+        }
+
+        val vm = NavDrawerViewModel(repo, regions)
+        advanceUntilIdle()
+        assertFalse(vm.availability.value.planTripAvailable)
+        assertFalse(vm.availability.value.payFareAvailable)
+
+        val updated = initial.copy(
+            otpBaseUrl = "https://otp.example/otp",
+            paymentAndroidAppId = "org.transit.pay"
+        )
+        regions.emit(updated)
+        advanceUntilIdle()
+        assertTrue(vm.availability.value.planTripAvailable)
+        assertTrue(vm.availability.value.payFareAvailable)
+
+        val callsAfterUpdate = calls
+        regions.emit(updated.copy())
+        advanceUntilIdle()
+        assertEquals(callsAfterUpdate, calls)
     }
 }

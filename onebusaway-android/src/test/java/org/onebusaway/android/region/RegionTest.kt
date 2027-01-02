@@ -78,4 +78,37 @@ class RegionTest {
         assertEquals(directory.sidecarId, custom.sidecarId)
         assertNotEquals(directory.sidecarTarget, custom.sidecarTarget)
     }
+
+    @Test
+    fun `hasSameContentAs compares array contents while keeping equality id-based`() {
+        val base = Region(
+            id = 19,
+            name = "Puget Sound",
+            bounds = arrayOf(Region.Bounds(47.6, -122.3, 0.5, 0.5)),
+            open311Servers = arrayOf(Region.Open311Server("j1", "k1", "https://311.example/")),
+            otpBaseUrl = "https://otp1.example/",
+            otpBaseGraphqlUrl = "https://otp2.example/",
+            sidecarBaseUrl = "https://sidecar.example/",
+            sidecarRegionId = 19L
+        )
+        val equalCopy = base.copy(
+            bounds = arrayOf(Region.Bounds(47.6, -122.3, 0.5, 0.5)),
+            open311Servers = arrayOf(Region.Open311Server("j1", "k1", "https://311.example/"))
+        )
+        assertTrue(base.hasSameContentAs(equalCopy))
+
+        val variants = listOf(
+            base.copy(otpBaseUrl = "https://new-otp1.example/"),
+            base.copy(otpBaseGraphqlUrl = "https://new-otp2.example/"),
+            base.copy(sidecarBaseUrl = "https://new-sidecar.example/"),
+            base.copy(sidecarRegionId = 42L),
+            base.copy(name = "Puget Sound Updated"),
+            base.copy(bounds = arrayOf(Region.Bounds(47.7, -122.3, 0.5, 0.5))),
+            base.copy(open311Servers = arrayOf(Region.Open311Server("j2", "k1", "https://311.example/")))
+        )
+        for (variant in variants) {
+            assertEquals(base, variant)
+            assertFalse(base.hasSameContentAs(variant))
+        }
+    }
 }
